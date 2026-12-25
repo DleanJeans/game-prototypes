@@ -123,6 +123,7 @@ const logs = g => `<section class="paper"><h3 style="margin-bottom:6px">What hap
 function help(line) {
   return `<details class="paper help" id="help" style="margin-top:16px" ${ui.help ? 'open' : ''}><summary>How to play</summary><ul>
 <li>Your animal is four cards: head, body, front limbs and hind limbs. <b>Collect four of the same animal${line ? ', then cross the start line as that animal, to win' : ' to win'}.</b></li>
+<li>Every card is unique. If a rival has the part you need, you have to wait until they swap it out.</li>
 <li>Each turn, draw from one of the four piles. Attach the new part or toss it. Then roll one die, add your speed and run exactly that far.</li>
 <li>The roll decides where you land. You only choose the way at a fork. A space with a part on it, or a lab, gives another draw.</li>
 <li>The numbers show how many cards each stack holds. When a face-down pile is empty, the next draw from it shuffles the face-up cards below back in, except the top one.</li>
@@ -220,7 +221,7 @@ function press(b) {
 }
 function boot() {
   const start = d => {
-    S = { ...S, ...load(), ...(d?.S || {}) }; if (S.g && S.g.v !== 2) S.g = null; /* races from the old, smaller map */ flow();
+    S = { ...S, ...load(), ...(d?.S || {}) }; if (S.g && S.g.v !== 3) S.g = null; /* races saved under older rules */ flow();
     tips();
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) press(b); });
     document.addEventListener('keydown', e => { const b = e.target.closest?.('g[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(b); } });

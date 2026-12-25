@@ -8,7 +8,7 @@ const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = r
 /* ---------- tuning: change these first ---------- */
 const RULES = {
   dice: 1,          // dice rolled each turn
-  copies: 3,        // copies of each part in its pile
+  copies: 1,        // copies of each part. 1 means every card is unique: one player has it, or it is in a pile
   rough: 3,         // steps to enter water or rock without the right limbs (1 with them). Too few left: you stop before it
   graze: 1,         // extra steps from food for the Big appetite head
   food: 3,          // extra steps from food your head can eat
@@ -84,7 +84,7 @@ function best(p) { // the animal this player is closest to
 /* ---------- setting up ---------- */
 // line: false = win the moment all four parts match. true = then you must also cross START as a whole animal.
 function create(seed, seats, line = false) {
-  const s = { v: 2, line, seed, r: seed | 0, round: 1, turn: 0, deck: {}, up: {}, log: [], over: null };
+  const s = { v: 3, line, seed, r: seed | 0, round: 1, turn: 0, deck: {}, up: {}, log: [], over: null };
   PARTS.forEach(k => { s.deck[k] = shuffle(s, KINDS.flatMap(a => Array(RULES.copies).fill(a))); });
   s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, pos: 0, laps: 0, limp: 0, poison: 0, parts: {} }));
   // Everyone starts as a complete mess: four parts from four different animals.
@@ -176,7 +176,7 @@ function endTurn(s) { if (s.phase !== 'done') return false; s.turn = (s.turn + 1
 /* ---------- a simple bot ---------- */
 function goal(s, p) { // most matching parts, then whichever missing parts are least held by rivals
   let g = null; KINDS.forEach(a => {
-    let v = 0; PARTS.forEach(k => { v += p.parts[k] === a ? 10 : top(s, k) === a ? 3 : -s.players.filter(q => q !== p && q.parts[k] === a).length * 1.5; });
+    let v = 0; PARTS.forEach(k => { v += p.parts[k] === a ? 10 : top(s, k) === a ? 3 : -s.players.filter(q => q !== p && q.parts[k] === a).length * 7; }); // a part a rival holds is out of reach
     if (!g || v > g.v) g = { a, v };
   }); return g.a;
 }
@@ -192,6 +192,9 @@ function bot(s) { // takes one step of the current turn
     const { part, cards } = s.drawn; let i = cards.indexOf(a);
     if (i < 0 && best(p).n < 3) i = cards.findIndex(c => PARTS.some(k => k !== part && p.parts[k] === c) && p.parts[part] !== a);
     if (i < 0 && p.parts[part] !== a) i = cards.findIndex(c => better(p, part, c));
+    // Standoff: rivals hold everything this bot still needs. Now and then it swaps its spare part, which frees that card.
+    const held = k => s.players.some(q => q !== p && q.parts[k] === a);
+    if (i < 0 && miss.includes(part) && miss.every(held) && rnd(s) < 0.25) i = 0;
     return keep(s, i < 0 ? null : i);
   }
   if (s.phase === 'roll') return roll(s);

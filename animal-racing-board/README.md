@@ -10,6 +10,8 @@ One to four players, any seat can be a human or a bot. Your animal is four cards
 2. Roll one die, add your speed, and move exactly that far. You only choose the way at a fork.
 3. Take what the space gives: food for more steps, or another draw.
 
+Every card is unique: 8 animals, 4 parts each, 32 cards. A part is on one racer, in a pile, or in the face-up stack.
+
 Finishing a lap gives a bonus draw, and only that draw can take a face-up card.
 
 ## What each part does
