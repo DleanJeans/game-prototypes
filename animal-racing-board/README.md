@@ -6,7 +6,7 @@ One to four players, any seat can be a human or a bot. Your animal is four cards
 
 ## A turn
 
-1. Draw from one of the four piles. Attach the part or toss it.
+1. Draw from one of the four piles. Take the part or keep yours.
 2. Roll one die, add your speed, and move exactly that far. You only choose the way at a fork.
 3. Take what the space gives: food for more steps, or another draw.
 

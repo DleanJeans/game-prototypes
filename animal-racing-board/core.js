@@ -117,8 +117,8 @@ function take(s, k, from) {
 function keep(s, i) {
   if (s.phase !== 'keep') return false;
   const { part, cards } = s.drawn; cards.forEach((a, j) => { if (j !== i) s.up[part].push(a); });
-  if (i != null && cards[i]) { place(s, part, cards[i]); note(s, `attached ${ANIMALS[cards[i]].n.toLowerCase()} ${PART_NAME[part].toLowerCase()}`); }
-  else note(s, `drew ${PART_NAME[part].toLowerCase()} and tossed it`);
+  if (i != null && cards[i]) { place(s, part, cards[i]); note(s, `took ${ANIMALS[cards[i]].n.toLowerCase()} ${PART_NAME[part].toLowerCase()}`); }
+  else note(s, `drew ${PART_NAME[part].toLowerCase()} and kept the old one`);
   s.drawn = null; return drew(s);
 }
 function skip(s) { if (s.phase !== 'draw') return false; return drew(s); }

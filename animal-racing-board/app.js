@@ -63,16 +63,25 @@ function count(x, y, n, deck) {
   const out = deck && !n, w = out ? 104 : 54;
   return `<g style="pointer-events:none"><rect x="${x - w / 2}" y="${y - 17}" width="${w}" height="34" rx="17" fill="${out ? '#e0304e' : deck ? '#ffd34d' : '#fff'}" stroke="#2b2340" stroke-width="4"/><text x="${x}" y="${y + (out ? 7 : 9)}" text-anchor="middle" font-size="${out ? 17 : 25}" fill="${out ? '#fff' : '#2b2340'}">${out ? 'Reshuffle' : n}</text></g>`;
 }
-// The card or cards just drawn, turned over: large in the middle for a person, small above its pile for a bot
+// One big card on the board
+function bigCard(k, c, x, y, s, cls = '') {
+  const lines = [PN[k], ...stat(k, c, '<br>').split('<br>')];
+  return `<g transform="translate(${x} ${y}) scale(${s})"><g class="${cls}"><rect x="6" y="8" width="250" height="340" rx="24" fill="#0006"/><rect width="250" height="340" rx="24" fill="${skin(c)}" stroke="#fff" stroke-width="7"/><rect x="15" y="15" width="220" height="172" rx="13" fill="#fffdf6"/>${inset(Art.part(k, c), 25, 22, 200, 158)}<rect x="15" y="197" width="220" height="128" rx="13" fill="#fffdf6"/><text x="125" y="228" text-anchor="middle" font-size="26" fill="#2b2340">${AN[c].n}</text>${lines.map((t, j) => `<text x="125" y="${251 + j * 22}" text-anchor="middle" style="font:${j ? 800 : 500} 19px Nunito,sans-serif" fill="${j ? '#2b2340' : '#5d5574'}">${t}</text>`).join('')}</g></g>`;
+}
+// What was just drawn. A bot's card pops up over its pile. A person sees it beside their own card, with a button under each.
 function drawnCards(g) {
-  const { part, cards } = g.drawn, bot = C.me(g).bot, s = bot ? .72 : 1.35, mid = bot ? 299 + SHOW.indexOf(part) * 152.5 + 70 : BOX / 2, top = bot ? 300 : 340;
-  return cards.map((c, i) => {
-    const x = Math.max(20, mid + (i - cards.length / 2) * 270 * s + 10 * s), lines = stat(part, c, '<br>').split('<br>');
-    return `<g transform="translate(${x} ${top}) scale(${s})"><g class="flip"><rect x="6" y="8" width="250" height="${340}" rx="24" fill="#0006"/><rect width="250" height="340" rx="24" fill="${skin(c)}" stroke="#fff" stroke-width="7"/><rect x="15" y="15" width="220" height="172" rx="13" fill="#fffdf6"/>${inset(Art.part(part, c), 25, 22, 200, 158)}<rect x="15" y="197" width="220" height="128" rx="13" fill="#fffdf6"/><text x="125" y="228" text-anchor="middle" font-size="26" fill="#2b2340">${AN[c].n}</text>${[PN[part], ...lines].map((t, j) => `<text x="125" y="${251 + j * 22}" text-anchor="middle" style="font:${j ? 800 : 500} 19px Nunito,sans-serif" fill="${j ? '#2b2340' : '#5d5574'}">${t}</text>`).join('')}</g></g>`;
+  const { part, cards } = g.drawn, p = C.me(g), old = p.parts[part];
+  if (p.bot) return cards.map((c, i) => bigCard(part, c, Math.max(20, 376 + SHOW.indexOf(part) * 152.5 + (i - cards.length / 2) * 195), 300, .72, 'flip')).join('');
+  const all = [...cards.map((c, i) => ({ c, v: i, id: `keep-${i}`, top: 'New', act: 'Take' })), { c: old, v: 'no', id: 'toss', top: 'Yours', act: 'Keep' }];
+  const n = all.length, s = n > 2 ? 1.32 : 1.5, w = 250 * s, gap = 50, x0 = (BOX - n * w - (n - 1) * gap) / 2, y = 225, by = y + 340 * s + 78;
+  return all.map(({ c, v, id, top, act }, i) => {
+    const x = x0 + i * (w + gap), m = x + w / 2, mine = v === 'no', count = C.PARTS.filter(k => k === part || p.parts[k] === c).length;
+    return `<text x="${m}" y="${y - 24}" text-anchor="middle" font-size="40" fill="#fff">${top}</text>${bigCard(part, c, x, y, s, mine ? '' : 'flip')}<text x="${m}" y="${by - 24}" text-anchor="middle" font-size="31" fill="${count > 1 ? '#ffd34d' : '#ffffffb0'}">${count > 1 ? `${count} of 4 ${low(AN[c].n)}` : 'No match'}</text>
+<g class="choose" id="${id}" data-a="keep" data-v="${v}" role="button" tabindex="0" aria-label="${act} ${low(AN[c].n)} ${low(PN[part])}"><rect x="${x}" y="${by + 9}" width="${w}" height="112" rx="26" fill="${mine ? '#8f88a3' : '#97162d'}"/><rect class="face" x="${x}" y="${by}" width="${w}" height="112" rx="26" fill="${mine ? '#fff' : '#e0304e'}"/><text x="${m}" y="${by + 73}" text-anchor="middle" font-size="50" fill="${mine ? '#2b2340' : '#fff'}">${act}</text></g>`;
   }).join('');
 }
 function boardSvg(g) {
-  const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', r = human && g.phase === 'move' ? C.reach(g) : {};
+  const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', choosing = human && g.phase === 'keep', r = human && g.phase === 'move' ? C.reach(g) : {};
   const spots = Object.keys(C.N).map(n => {
     const [x, y] = px(n), m = C.N[n], [f, e] = GROUND[m.t], on = r[n], eat = on && !g.ate && C.food(C.me(g), n);
     return `<g ${on ? `data-a="move" data-v="${n}" role="button" tabindex="0" id="sp-${n}"` : ''} aria-label="${label(n)}"><title>${label(n)}</title><rect x="${x - 57}" y="${y - 57}" width="114" height="114" rx="${isNaN(n) ? 50 : 20}" fill="${m.k === 'start' ? '#fff' : m.k === 'lab' ? '#e3d2f7' : f}" stroke="${m.k === 'start' ? '#2b2340' : m.k === 'lab' ? '#8b4fd0' : e}" stroke-width="5"/>${ground(m.t, x, y)}${mark(m.k, x, y)}${on ? `<rect class="ring" x="${x - 54}" y="${y - 54}" width="108" height="108" rx="${isNaN(n) ? 48 : 18}" fill="#fff2" stroke="${eat ? '#ff7a1a' : '#e0304e'}" stroke-width="9"/>` : ''}</g>`;
@@ -82,14 +91,17 @@ function boardSvg(g) {
     return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><title>${g.deck[k].length} left in the ${low(PN[k])} pile. When it is empty, the next draw shuffles the face-up cards back in, except the top one.</title><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
 <g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><title>${g.up[k].length} face-up ${low(PN[k])} card${g.up[k].length === 1 ? '' : 's'}</title><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>${count(x + 56, 394, g.deck[k].length, true)}${count(x + 56, 534, g.up[k].length)}</g>`;
   }).join('')}</g>`;
-  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}${g.phase === 'keep' && !busy ? `${human ? `<rect class="dim still" width="${BOX}" height="${BOX}" fill="#17122b"/>` : ''}${drawnCards(g)}` : ''}</svg>`;
+  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}${choosing ? '' : '<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>'}${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit || choosing ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}${g.phase === 'keep' && !busy ? `${human ? `<rect class="dim still" width="${BOX}" height="${BOX}" fill="#17122b"/>` : ''}${drawnCards(g)}` : ''}</svg>`;
 }
+// Animals are drawn facing right. This is -1 where the track runs left. Going straight up or down keeps the last facing:
+// the left side is reached running left, the right side running right.
+const facing = n => { const m = C.N[n], dx = C.N[m.next[0]].x - m.x; return dx < 0 || (!dx && m.x === 0) ? -1 : 1; };
 function tokens(g) {
   const where = g.players.map(p => hop && hop.who === p.i ? hop.at : p.pos);
   return g.players.map((p, i) => i).sort((a, b) => (a === g.turn) - (b === g.turn)).map(i => {
     const p = g.players[i], mates = where.map((w, j) => C.same(w, where[i]) ? j : -1).filter(j => j >= 0), k = mates.indexOf(i), n = mates.length;
     const [x, y] = px(where[i]), dx = n === 1 ? 0 : (k % 2 ? 30 : -30), dy = n === 1 ? 6 : n === 2 ? 6 : (k < 2 ? -22 : 30), s = n === 1 ? .36 : .25;
-    return `<g transform="translate(${x + dx} ${y + dy})" style="pointer-events:none"><ellipse cy="${n === 1 ? 26 : 16}" rx="${n === 1 ? 46 : 30}" ry="${n === 1 ? 17 : 11}" fill="${COLOR[i]}" stroke="#fff" stroke-width="${i === g.turn ? 6 : 3}"/><g transform="translate(0 ${n === 1 ? 27 : 17})">${Art.animal(p.parts, s)}</g></g>`;
+    return `<g transform="translate(${x + dx} ${y + dy})" style="pointer-events:none"><ellipse cy="${n === 1 ? 26 : 16}" rx="${n === 1 ? 46 : 30}" ry="${n === 1 ? 17 : 11}" fill="${COLOR[i]}" stroke="#fff" stroke-width="${i === g.turn ? 6 : 3}"/><g transform="translate(0 ${n === 1 ? 27 : 17}) scale(${facing(where[i])} 1)">${Art.animal(p.parts, s)}</g></g>`;
   }).join('');
 }
 
@@ -105,10 +117,8 @@ function action(g) {
     return wrap(d.why === 'turn' ? `${turn}: draw a part` : WHY[d.why], `<div class="row"><span style="flex:1 1 200px">${t}</span><button class="chip" id="skip" data-a="skip">Skip this draw</button></div>`);
   }
   if (g.phase === 'keep') {
-    const { part, cards } = g.drawn, b = C.best(p), opt = (a, i) => { const parts = { ...p.parts, [part]: a }, n = C.PARTS.filter(k => parts[k] === a).length; return `<button class="${n > 1 ? 'hit' : ''}" id="keep-${i}" data-a="keep" data-v="${i}">${Art.pic(parts)}<b class="go">Attach ${low(AN[a].n)}</b><small>${stat(part, a, '<br>')}</small><small><b>${n > 1 ? `Makes ${n} of 4 ${low(AN[a].n)}` : 'No match yet'}</b></small></button>`; };
-    const an = a => (/^[aeiou]/i.test(AN[a].n) ? 'an ' : 'a ') + low(AN[a].n);
-    const old = p.parts[part], on = C.PARTS.filter(k => p.parts[k] === old).length;
-    return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<div class="pick">${cards.map((a, i) => a === old || cards.indexOf(a) < i ? '' : opt(a, i)).join('')}<button id="toss" data-a="keep" data-v="no">${Art.pic(p.parts)}<b class="go">${cards.every(a => a === old) ? "Same as yours, carry on" : "Stay as you are"}</b><small>${stat(part, old, '<br>')}</small><small><b>${on > 1 ? `Keeps ${on} of 4 ${low(AN[old].n)}` : 'No match'}</b></small></button></div>`);
+    const { part, cards } = g.drawn, an = a => (/^[aeiou]/i.test(AN[a].n) ? 'an ' : 'a ') + low(AN[a].n);
+    return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<p style="margin-top:8px">Take ${cards.length > 1 ? 'one' : 'it'}, or keep yours.</p>`);
   }
   if (g.phase === 'roll') { const hurt = p.limp + (p.poison ? C.RULES.poison : 0); return wrap('Roll and run', `<p class="mute">One die ${signed(C.speed(p))} from your body and limbs${hurt ? `, −${hurt} because you are ${[p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(' and ')}` : ''}.</p><div class="row"><button class="btn" id="roll" data-a="roll">Roll the die</button></div>`); }
   if (g.phase === 'move') {
@@ -134,7 +144,7 @@ function help(line) {
   return `<details class="paper help" id="help" style="margin-top:16px" ${ui.help ? 'open' : ''}><summary>How to play</summary><ul>
 <li>Your animal is four cards: head, body, front limbs and hind limbs. <b>Collect four of the same animal${line ? ', then cross the start line as that animal, to win' : ' to win'}.</b></li>
 <li>Every card is unique. If a rival has the part you need, you have to wait until they swap it out.</li>
-<li>Each turn, draw from one of the four piles. Attach the new part or toss it. Then roll one die, add your speed and run exactly that far.</li>
+<li>Each turn, draw from one of the four piles. Take the new part or keep yours. Then roll one die, add your speed and run exactly that far.</li>
 <li>The roll decides where you land. You only choose the way at a fork. A space with a part on it, or a lab, gives another draw.</li>
 <li>The numbers show how many cards each stack holds. When a face-down pile is empty, the next draw from it shuffles the face-up cards below back in, except the top one.</li>
 <li>Every lap gives a bonus draw, and only that one can take a face-up card.</li>

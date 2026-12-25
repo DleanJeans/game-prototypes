@@ -28,15 +28,12 @@ button:disabled{cursor:default}
 @keyframes glow{from{stroke-opacity:.75}to{stroke-opacity:1;stroke-width:13}}
 /* While you draw, everything on the board but the cards you can take goes dark */
 .dim{opacity:.74;pointer-events:none;animation:dusk .25s ease-out}@keyframes dusk{from{opacity:0}}
+.choose:hover .face{filter:brightness(1.08)}.choose:active{transform:translateY(6px)}#board .choose:focus-visible .face{stroke:#ffd34d;stroke-width:10}
 .dim.still{animation:none}.flip{transform-box:fill-box;transform-origin:center;animation:flip .32s ease-out}@keyframes flip{from{transform:scale(.05,.8)}60%{transform:scale(1.06)}}
 .side{display:grid;gap:14px}
 .act{border-top:10px solid var(--pc)}
 .act .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
 .dice{height:52px;width:auto;flex:none}
-.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:12px}
-.pick>button{border:3px solid var(--line);border-radius:14px;padding:8px 10px 12px;background:#fff;text-align:center;display:flex;flex-direction:column;align-items:center}
-.pick>button:hover,.pick>button:focus-visible{border-color:var(--red)}.pick .pic{height:118px;width:100%}
-.pick b.go{font:400 17px/1.15 'Titan One',Nunito;color:var(--red)}.pick .hit{background:#fff3c4;border-color:var(--sun)}.pick small{font-size:14px;line-height:1.3;margin-top:4px}
 .mat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .mat .pic{width:100%;max-height:200px}
 .facts,.card div,.pl{white-space:nowrap}.facts{list-style:none;padding:0;font-size:15px}.facts li{margin:5px 0}
@@ -68,6 +65,6 @@ button:disabled{cursor:default}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* No room for board and panel side by side: stack them, with the action card still in view */
 @media(max-width:1040px){.game{grid-template-columns:minmax(0,1fr)}#board{max-width:max(480px,calc(100vh - 300px));margin:0 auto}.act{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 3px #2b234022,0 6px 18px #0004}}
-@media(max-width:620px){#main{padding-inline:10px}#top{padding-inline:10px;gap:6px}#top h1{font-size:21px}#top .chip{font-size:14px;padding:0 10px}.seats{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr}.field{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(transparent 40%,#7cc65b 40%)}.field .pic:nth-child(n+3){display:none}.paper{padding:14px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mat{gap:4px 8px}.mat h2{font-size:21px}.facts{font-size:14px}#board{max-width:100%}.card .pic{height:58px}.pick .pic{height:92px}.pick{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.sw button{width:27px;height:26px}.sw .ico{width:23px}.pl{gap:7px;padding-inline:4px}}
+@media(max-width:620px){#main{padding-inline:10px}#top{padding-inline:10px;gap:6px}#top h1{font-size:21px}#top .chip{font-size:14px;padding:0 10px}.seats{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr}.field{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(transparent 40%,#7cc65b 40%)}.field .pic:nth-child(n+3){display:none}.paper{padding:14px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mat{gap:4px 8px}.mat h2{font-size:21px}.facts{font-size:14px}#board{max-width:100%}.card .pic{height:58px}.sw button{width:27px;height:26px}.sw .ico{width:23px}.pl{gap:7px;padding-inline:4px}}
 @media(max-width:380px){.pl{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.pl .pic{width:46px}.sw{gap:3px}.sw button{width:23px}.sw .ico{width:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
