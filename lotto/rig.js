@@ -154,7 +154,7 @@ App.add('rig', {
   blurb: 'Play cards to change tonight\'s results before anyone sees them, then bet on what you rigged.',
   help: [
     'Tonight\'s results already exist, and a few have leaked to you. Play cards to change them, then bet and run the draw.',
-    `Each hit returns your stake times the prize it landed in, from ${xf(C.PAYS['7th'])} for the seventh to ${xf(C.PAYS.Special)} for the special. Hits add up, so one low hit loses money and a stack of them wins.`,
+    `Each hit returns your stake times the prize it landed in, from ${xf(C.PAYS['7th'])} for the seventh to ${xf(C.PAYS.Special)} for the special. Hits add up, so a lone Seventh only gives your stake back, while a stack of copies multiplies it.`,
     'Copying past the end of a prize lands in the next prize up. That is how you climb to the big ones.',
     'Leaks start small and grow every week. There is no limit on your stake, but at zero cash the run is over.',
     'Favours swap cards, buy leaks and thin your deck. Sitting out a night gives you two.',

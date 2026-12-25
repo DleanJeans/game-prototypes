@@ -4,8 +4,8 @@ const games = {}, order = ['rig', 'book', 'board'], C = Core;
 let S = {}, ui = {}, cur = '', timer = null;
 const $ = s => document.querySelector(s);
 const p2 = n => String(n).padStart(2, '0');
-// v is in thousands of dong. The sign goes last, as in Vietnam: 580k₫, 12.5m₫, 1.2b₫
-const money = v => { const n = Math.abs(v), s = v < 0 ? '−' : '', f = (x, u) => s + x.toLocaleString('en-US', { maximumFractionDigits: x < 100 ? 1 : 0 }) + u + '₫'; return n >= 1e7 ? f(n / 1e6, 'b') : n >= 1e4 ? f(n / 1000, 'm') : f(Math.round(n), 'k'); };
+// v is in thousands of dong. The sign goes last, as in Vietnam: 580k₫, 12.5m₫, 12b₫, 12t₫
+const money = v => { const n = Math.abs(v), s = v < 0 ? '−' : '', f = (x, u) => s + x.toLocaleString('en-US', { maximumFractionDigits: x < 100 ? 1 : 0 }) + u + '₫'; return n >= 1e10 ? f(n / 1e9, 't') : n >= 1e7 ? f(n / 1e6, 'b') : n >= 1e4 ? f(n / 1000, 'm') : f(Math.round(n), 'k'); };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const say = t => { $('#say').textContent = t; };
 const save = () => { try { localStorage.setItem('lotto-proto-1', JSON.stringify(S)); } catch {} };

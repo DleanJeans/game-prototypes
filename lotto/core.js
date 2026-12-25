@@ -44,8 +44,8 @@ function start(s) { s.prev = ri(s, 100); newWeek(s); newDream(s); return s; }
 function tick(s) { newDream(s); if (s.day === 7) { s.day = 1; s.week++; newWeek(s); return true; } s.day++; return false; }
 
 /* ---------- 1. Rig the Draw ---------- */
-// What one hit in each prize returns, times the stake. Same ladder idea as the original Godot game.
-const PAYS = { '7th': .2, '6th': .3, '5th': .5, '4th': 1, '3rd': 2, '2nd': 5, '1st': 10, Special: 30 };
+// What one hit in each prize returns, times the stake. Copied from the original Godot game (scripts/draw_engine.gd).
+const PAYS = { '7th': 1, '6th': 2, '5th': 3, '4th': 5, '3rd': 10, '2nd': 20, '1st': 40, Special: 70 };
 const CARDS = {
   copy: { n: 'Copy', t: 'Copy a result onto the slot after it.', use: 'Two hits instead of one. The last slot of a prize copies into the next prize up.', aim: 1 },
   back: { n: 'Copy back', t: 'Copy a result onto the slot before it.', use: 'Same as Copy, for when the good slot is on the left.', aim: 1 },
@@ -65,7 +65,7 @@ const CARDS = {
   snitch: { n: 'Snitch', t: 'Does nothing except take up space in your hand.', use: 'Swap it away for 1 favour, or remove it after a draw for 3.', dead: 1 },
 };
 // leak: how many results leak each night. reach: the highest prize they come from. Both grow every week.
-const RIG = { v: 2, stake: 500, targets: [5000, 20000, 500000, 15000000], leak: [2, 3, 4, 5], reach: [1, 1, 2, 3], ask: 3, bets: 3, hand: 5 };
+const RIG = { v: 3, stake: 500, targets: [1e8, 3e9, 5e10, 1e12], leak: [2, 3, 4, 5], reach: [1, 1, 2, 3], ask: 3, bets: 3, hand: 5 };
 function rigNew(seed) {
   const s = start(base('rig', seed));
   Object.assign(s, { v: RIG.v, cash: RIG.stake, fav: 4, deck: ['copy', 'copy', 'copy', 'flip', 'flip', 'up', 'up', 'down', 'shadow', 'peek', 'peek'], pile: [] });
@@ -74,6 +74,7 @@ function rigNew(seed) {
 // Runs saved under the first rules keep their week, day, cash and deck, and restart tonight under these.
 function rigFix(s) {
   if (s.v === RIG.v) return s;
+  if (s.v === 2) { s.v = RIG.v; return s; } // only the pay ladder and the rents changed
   s.v = RIG.v; if (s.over) return rigNew(s.seed);
   s.deck = s.deck.map(c => c === 'wipe' ? 'copy' : c); s.pile = [];
   if (s.phase === 'result' && tick(s)) s.cash = RIG.stake;
