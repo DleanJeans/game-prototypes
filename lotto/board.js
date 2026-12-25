@@ -210,7 +210,7 @@ App.add('board', {
   name: 'The Hundred Board', fresh: C.boardNew, view, acts,
   blurb: 'Turn the numbers 00 to 99 into a machine of tea stalls, loudspeakers and roosters, then watch 27 results set it off.',
   help: ['Buy tiles and place them on numbers. Tonight 27 results fall on the board.',
-    'An empty number pays ₫1k when it falls. A tile pays more, and some tiles set off others.',
+    'An empty number pays 1k₫ when it falls. A tile pays more, and some tiles set off others.',
     `One tile can go off at most ${C.BOARD.cap} times a night. Each tile you own makes the next one dearer.`,
     'You may move one tile a day for free. Click a tile to see what it connects to.',
     'Hang one lantern a day. If its number falls, a tile there goes off two extra times, and an empty number pays a bonus that grows each week.',

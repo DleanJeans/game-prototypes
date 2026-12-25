@@ -4,7 +4,8 @@ const games = {}, order = ['rig', 'book', 'board'], C = Core;
 let S = {}, ui = {}, cur = '', timer = null;
 const $ = s => document.querySelector(s);
 const p2 = n => String(n).padStart(2, '0');
-const money = v => { const a = Math.abs(v), s = v < 0 ? '−₫' : '₫'; return a >= 10000 ? s + (a / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'm' : s + Math.round(a).toLocaleString('en-US') + 'k'; };
+// v is in thousands of dong. The sign goes last, as in Vietnam: 580k₫, 12.5m₫, 1.2b₫
+const money = v => { const n = Math.abs(v), s = v < 0 ? '−' : '', f = (x, u) => s + x.toLocaleString('en-US', { maximumFractionDigits: x < 100 ? 1 : 0 }) + u + '₫'; return n >= 1e7 ? f(n / 1e6, 'b') : n >= 1e4 ? f(n / 1000, 'm') : f(Math.round(n), 'k'); };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const say = t => { $('#say').textContent = t; };
 const save = () => { try { localStorage.setItem('lotto-proto-1', JSON.stringify(S)); } catch {} };
@@ -45,7 +46,7 @@ function render() {
 }
 const update = () => { save(); render(); };
 function fresh(id, sd) { stop(); S[id] = games[id].fresh(sd ?? seed()); ui = { help: false }; }
-function show() { stop(); const h = location.hash.slice(1); cur = games[h] ? h : ''; ui = {}; if (cur && !S[cur]) { fresh(cur); ui.help = true; } render(); scrollTo(0, 0); }
+function show() { stop(); const h = location.hash.slice(1); cur = games[h] ? h : ''; ui = {}; if (cur && S[cur] && games[cur].fix) S[cur] = games[cur].fix(S[cur]); if (cur && !S[cur]) { fresh(cur); ui.help = true; } render(); scrollTo(0, 0); }
 const own = {
   _home() { location.hash = ''; }, _go(v) { location.hash = v; }, _tab(v) { ui.tab = v; render(); },
   _ask() { if (ui.ask) { fresh(cur); update(); scrollTo(0, 0); } else { ui.ask = true; render(); } }, _keep() { ui.ask = false; render(); }, _new() { fresh(cur); update(); scrollTo(0, 0); },

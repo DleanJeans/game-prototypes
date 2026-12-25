@@ -1,5 +1,5 @@
 /* Rig the Draw */
-.game.rig{display:grid;grid-template-columns:minmax(0,1fr) 344px 330px;grid-template-areas:"end end end" "sheet bet side" "hand hand side" "hand hand run";grid-template-rows:auto auto 1fr auto;gap:14px 18px;align-items:stretch}
+.game.rig{display:grid;grid-template-columns:minmax(0,1fr) 344px 330px;grid-template-areas:"end end end" "coach coach coach" "sheet bet side" "hand hand side" "hand hand run";grid-template-rows:auto auto auto 1fr auto;gap:14px 18px;align-items:stretch}
 .game.rig>.end{grid-area:end;margin:0}
 .rig .sheet{grid-area:sheet;padding:14px 20px 8px}.rig .betp{grid-area:bet;padding:14px 16px}.rig .side{grid-area:side;display:flex;flex-direction:column;gap:14px}.rig .handp{grid-area:hand}.rig .run{grid-area:run;align-self:end}.rig .run .btn{width:100%}
 .rig .hd{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin-bottom:8px}.rig .hd span{font-size:14px}
@@ -23,8 +23,14 @@
 .rig input{width:60px;height:44px;border:2px solid var(--ink);border-radius:8px;text-align:center;font:400 25px/1 Lalezar,'Be Vietnam Pro';background:#fff;color:var(--ink);padding:3px 0 0}
 .rig .fx{background:var(--lit);border-radius:6px;padding:5px 9px;font-size:14px;font-weight:600;margin:6px 0}
 .rig .tot{font-size:14px;margin:0 0 8px}
-.rig .odds{padding:12px 18px;font-size:14px;line-height:1.35}.rig .odds .r{display:flex;align-items:center;gap:12px}.rig .odds .x{font-size:58px;color:var(--green);height:52px;padding-top:4px;white-space:nowrap}
-.rig .odds svg{flex:1;height:84px}.rig .fc{color:var(--red);font-weight:600}
+.rig .leakp{padding:12px 16px}.rig .leakp ol{list-style:none;padding:0;margin:6px 0}.rig .leakp li{display:flex;justify-content:space-between;gap:8px;padding:4px 8px;font-size:14px;border-radius:6px}.rig .leakp li.on{background:var(--green);color:#fff}.rig .leakp li.past{opacity:.5}.rig .leakp p{font-size:13px}
+.rig .tl em{display:block;font-style:normal;font-weight:800;color:var(--dred);font-size:15px;line-height:1.1}.rig .pos{color:var(--mid)}.rig .neg{color:var(--red)}
+.rig .coach{grid-area:coach;background:var(--ink);color:#fff;border-radius:8px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:2px 14px}.rig .coach b{color:var(--lit)}
+.rig .s{position:relative}.rig .s.tgt{outline:3px dashed var(--red);outline-offset:2px}.rig .s u{position:absolute;inset:0;border-radius:5px;background:var(--pink);color:var(--dred);display:grid;place-items:center;padding-top:4px;text-decoration:none}
+.rig .ex{display:flex;align-items:center;justify-content:center;gap:7px;height:78px;margin-bottom:6px;flex:none}.rig .ex.st,.rig .ex.up{flex-direction:column;gap:1px}.rig .ex>b{font-size:17px;line-height:1;color:var(--mute)}
+.rig .mr{display:flex;gap:4px;align-items:center}.rig .mr i{min-width:34px;height:29px;padding:3px 5px 0;border:2px solid var(--ink);border-radius:5px;background:#fff;color:var(--ink);font:400 20px/1 Lalezar,'Be Vietnam Pro';display:grid;place-items:center}
+.rig .mr i.n{background:var(--red);border-color:var(--red);color:#fff}.rig .mr i.q{border:0;background:var(--green) repeating-linear-gradient(45deg,#ffffff18 0 5px,transparent 5px 10px)}.rig .mr small{width:26px;font-size:13px}
+.rig .gd{margin-bottom:12px}.rig .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 22px;margin-top:8px}.rig .gl>div{display:flex;gap:14px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px;line-height:1.35}.rig .gl .ex{width:128px;gap:5px;margin:0}.rig .gl .ex svg{height:60px}.rig .gl h3{font-size:20px}.rig .gl h3 small{font:600 13px 'Be Vietnam Pro';color:var(--mid);margin-left:8px}.rig .use{color:var(--mute)}
 .rig .dream{padding:12px 16px}
 .rig .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.rig .bar .hint{flex:1 1 260px;font-weight:600;font-size:15px;line-height:1.3}.rig .bar .bad{color:var(--dred)}
 .rig .cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.rig .cards.of{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -48,14 +54,14 @@
 }
 @media(max-width:640px){
  .rig .side{grid-template-columns:minmax(0,1fr)}.rig .sheet{padding:12px 12px 6px}
- .rig .tl{width:34px}.rig .tl b{display:none}.rig .tl i{display:inline}.rig .tr{gap:6px;min-height:52px;padding:4px 0}.rig .ss{gap:5px}.rig .tr3{gap:0 12px}
+ .rig .tl{width:38px}.rig .tl b{display:none}.rig .tl i{display:inline}.rig .tr{gap:6px;min-height:52px;padding:4px 0}.rig .ss{gap:5px}.rig .tr3{gap:0 12px}
  .rig .s{width:41px;height:44px;font-size:25px}.rig .s.sp{width:64px}
  .rig .cards,.rig .cards.of{grid-template-columns:minmax(0,1fr);gap:8px}.rig .cw{flex-direction:row}.rig .cw>.chip{width:74px;padding:0 4px;font-size:13px;line-height:1.2}
- .rig .card{min-height:64px;display:grid;grid-template-columns:48px 1fr;column-gap:12px;text-align:left;padding:8px 10px}.rig .card svg{width:48px;height:46px;grid-row:1/3;margin:0}.rig .card h3{font-size:20px;align-self:end}.rig .card p{align-self:start}
+ .rig .card{min-height:64px;display:grid;grid-template-columns:112px 1fr;column-gap:12px;text-align:left;padding:8px 10px}.rig .card svg{width:48px;height:46px;margin:0}.rig .card .ex{grid-row:1/3;margin:0;height:72px}.rig .card h3{font-size:20px;align-self:end}.rig .card p{align-self:start}
  .rig .card.sel{transform:none}
 }
 @media(min-width:1241px){
  /* A full week of dreams has to fit above the run button */
  .rig .note td{padding:3px 2px;white-space:nowrap;font-size:13px}.rig .note tr:last-child td{padding-top:5px}.rig .note td.x{font-size:0}.rig .note th{padding:3px 2px}
- .rig .odds{line-height:1.3}.rig .odds .fc{font-size:13px}
+ 
 }

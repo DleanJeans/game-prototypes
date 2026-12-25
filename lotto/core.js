@@ -44,93 +44,98 @@ function start(s) { s.prev = ri(s, 100); newWeek(s); newDream(s); return s; }
 function tick(s) { newDream(s); if (s.day === 7) { s.day = 1; s.week++; newWeek(s); return true; } s.day++; return false; }
 
 /* ---------- 1. Rig the Draw ---------- */
+// What one hit in each prize returns, times the stake. Same ladder idea as the original Godot game.
+const PAYS = { '7th': .2, '6th': .3, '5th': .5, '4th': 1, '3rd': 2, '2nd': 5, '1st': 10, Special: 30 };
 const CARDS = {
-  copy: { n: 'Copy', t: 'Copy this result onto the next slot.', aim: 1 },
-  back: { n: 'Copy back', t: 'Copy this result onto the slot before.', aim: 1 },
-  flip: { n: 'Flip', t: 'Swap the digits. 27 becomes 72.', aim: 1 },
-  up: { n: 'Nudge up', t: 'Add 1 to a result. 58 becomes 59.', aim: 1 },
-  down: { n: 'Nudge down', t: 'Take 1 from a result. 59 becomes 58.', aim: 1 },
-  shadow: { n: 'Shadow', t: 'Add five to each digit. 14 becomes 69, 58 becomes 03.', aim: 1 },
-  peek: { n: 'Peek', t: 'Uncover four hidden slots.' },
-  twin: { n: 'Twin', t: 'Match the second digit to the first. 27 becomes 22.', aim: 1, pool: 1 },
-  extra: { n: 'Slip one in', t: 'Add an extra slot holding this number.', aim: 1, pool: 1 },
-  trio: { n: 'Both sides', t: 'Copy onto the slots before and after. Adds a Snitch to your deck.', aim: 1, pool: 1, snitch: 1 },
-  promote: { n: 'Promote', t: 'Copy this onto the special prize, which counts as four hits. Adds a Snitch.', aim: 1, pool: 1, snitch: 1, rare: 1 },
-  tea: { n: 'Buy him tea', t: 'The house relaxes. Odds rise 15% right now.', pool: 1 },
-  mouth: { n: 'Big mouth', t: 'Hits pay double tonight, then the odds halve.', pool: 1 },
-  sore: { n: 'Sore loser', t: 'Get back any losing stakes tonight.', pool: 1 },
-  wipe: { n: 'Wipe', t: 'Scramble every copy of this number. Good for losing on purpose.', aim: 1, pool: 1 },
-  bribe: { n: 'Envelope', t: 'Gain two favours.', pool: 1 },
-  snitch: { n: 'Snitch', t: 'Does nothing except take up space in your hand.', dead: 1 },
+  copy: { n: 'Copy', t: 'Copy a result onto the slot after it.', use: 'Two hits instead of one. The last slot of a prize copies into the next prize up.', aim: 1 },
+  back: { n: 'Copy back', t: 'Copy a result onto the slot before it.', use: 'Same as Copy, for when the good slot is on the left.', aim: 1 },
+  flip: { n: 'Flip', t: 'Swap the two digits of a result.', use: 'Turn a result into a number you already have, or into the dream number.', aim: 1 },
+  up: { n: 'Nudge up', t: 'Add 1 to a result.', use: 'Fix a near miss: 58 becomes the 59 you bet on.', aim: 1 },
+  down: { n: 'Nudge down', t: 'Take 1 from a result.', use: 'Fix a near miss: 60 becomes the 59 you bet on.', aim: 1 },
+  shadow: { n: 'Shadow', t: 'Move each digit five away.', use: 'Turn a result into its shadow, or a shadow back into your number.', aim: 1 },
+  peek: { n: 'Peek', t: 'Uncover three hidden results, up to one prize higher than your leaks.', use: 'Play it first. More results in sight means more to copy.' },
+  twin: { n: 'Twin', t: 'Make the second digit match the first.', use: 'Any two results in the fifties can both become 55.', aim: 1, pool: 1 },
+  extra: { n: 'Slip one in', t: 'Add an extra slot with the same number, in the same prize.', use: 'Best on the highest prize you can see, because the new slot pays the same.', aim: 1, pool: 1 },
+  trio: { n: 'Both sides', t: 'Copy a result onto both neighbours. Adds a Snitch to your deck.', use: 'Three hits from one card.', aim: 1, pool: 1, snitch: 1 },
+  promote: { n: 'Promote', t: 'Copy a result into the next prize up. Adds a Snitch to your deck.', use: 'Climb the ladder. Promote again from the new slot to climb further.', aim: 1, pool: 1, snitch: 1, rare: 1 },
+  tea: { n: 'Buy him tea', t: 'Every hit pays 25% more tonight.', use: 'Save it for a night with a big bet.', pool: 1 },
+  mouth: { n: 'Big mouth', t: 'Every hit pays double tonight. Nobody leaks you anything tomorrow.', use: 'Great on day 7, or when tonight is already huge.', pool: 1 },
+  sore: { n: 'Sore loser', t: 'Get back half of any losing stake tonight.', use: 'Insurance for a gamble on the dream number.', pool: 1 },
+  bribe: { n: 'Envelope', t: 'Gain two favours.', use: 'Favours buy leaks, swaps and a thinner deck.', pool: 1 },
+  snitch: { n: 'Snitch', t: 'Does nothing except take up space in your hand.', use: 'Swap it away for 1 favour, or remove it after a draw for 3.', dead: 1 },
 };
-const RIG = { stake: 500, targets: [2000, 4500, 9000, 18000], odds: 2, hitCut: 0.75, bait: 1.35, limit: 500, baitMin: 100, rest: 1.1, max: 6, bets: 3, seen: 8, hand: 5 };
+// leak: how many results leak each night. reach: the highest prize they come from. Both grow every week.
+const RIG = { v: 2, stake: 500, targets: [5000, 20000, 500000, 15000000], leak: [2, 3, 4, 5], reach: [1, 1, 2, 3], ask: 3, bets: 3, hand: 5 };
 function rigNew(seed) {
   const s = start(base('rig', seed));
-  Object.assign(s, { cash: RIG.stake, odds: RIG.odds, fav: 4, oh: [RIG.odds], deck: ['copy', 'copy', 'copy', 'flip', 'flip', 'up', 'up', 'down', 'shadow', 'peek', 'peek'], pile: [] });
+  Object.assign(s, { v: RIG.v, cash: RIG.stake, fav: 4, deck: ['copy', 'copy', 'copy', 'flip', 'flip', 'up', 'up', 'down', 'shadow', 'peek', 'peek'], pile: [] });
   rigDay(s); return s;
 }
-function rigHand(s) { if (!s.pile.length) s.pile = shuffle(s, s.deck.slice()); return s.pile.pop(); }
-function rigDay(s) {
-  s.phase = 'day'; s.tape = makeDraw(s); s.tier = SLOT_TIER.slice(); s.seen = shuffle(s, [...Array(26).keys()]).slice(0, RIG.seen);
-  s.hand = []; while (s.hand.length < RIG.hand) s.hand.push(rigHand(s));
-  s.bets = []; s.dbl = false; s.sore = false; s.last = null; s.undo = [];
+// Runs saved under the first rules keep their week, day, cash and deck, and restart tonight under these.
+function rigFix(s) {
+  if (s.v === RIG.v) return s;
+  s.v = RIG.v; if (s.over) return rigNew(s.seed);
+  s.deck = s.deck.map(c => c === 'wipe' ? 'copy' : c); s.pile = [];
+  if (s.phase === 'result' && tick(s)) s.cash = RIG.stake;
+  delete s.odds; delete s.oh; rigDay(s); return s;
 }
-const rigLeak = (s, k) => { const h = [...Array(s.tape.length - 1).keys()].filter(i => !s.seen.includes(i)); s.seen.push(...shuffle(s, h).slice(0, k)); };
-function rigSnap(s) { s.undo.push(JSON.stringify({ tape: s.tape, tier: s.tier, seen: s.seen, hand: s.hand, deck: s.deck, odds: s.odds, fav: s.fav, dbl: s.dbl, sore: s.sore })); }
+function rigHand(s) { if (!s.pile.length) s.pile = shuffle(s, s.deck.slice()); return s.pile.pop(); }
+const rigHid = (s, up) => { const t = TIERS.slice(0, RIG.reach[s.week - 1] + 1 + up).map(x => x[0]); return s.tape.map((_, i) => i).filter(i => t.includes(s.tier[i]) && !s.seen.includes(i)); };
+const rigLeak = (s, k, up) => s.seen.push(...shuffle(s, rigHid(s, up)).slice(0, k));
+function rigDay(s) {
+  s.phase = 'day'; s.tape = makeDraw(s); s.tier = SLOT_TIER.slice(); s.seen = [];
+  if (s.quiet) s.quiet = false; else rigLeak(s, RIG.leak[s.week - 1], 0);
+  s.hand = []; while (s.hand.length < RIG.hand) s.hand.push(rigHand(s));
+  s.bets = []; s.mul = 1; s.loud = false; s.sore = false; s.last = null; s.undo = [];
+}
+function rigSnap(s) { s.undo.push(JSON.stringify({ tape: s.tape, tier: s.tier, seen: s.seen, hand: s.hand, deck: s.deck, fav: s.fav, mul: s.mul, loud: s.loud, sore: s.sore })); }
 function rigUndo(s) { if (!s.undo.length || s.phase !== 'day') return false; Object.assign(s, JSON.parse(s.undo.pop())); return true; }
+const ONE = { flip, shadow, up: v => (v + 1) % 100, down: v => (v + 99) % 100, twin: v => Math.floor(v / 10) * 11 };
+// Which slots a card would write to if played on slot i, as [slot, number]. Null when it cannot go there.
+function rigWhat(s, id, i) {
+  const last = s.tape.length - 1, v = s.tape[i];
+  if (!s.seen.includes(i)) return null;
+  if (ONE[id]) return ONE[id](v) === v ? null : [[i, ONE[id](v)]];
+  if (id === 'copy') return i < last ? [[i + 1, v]] : null;
+  if (id === 'back') return i > 0 ? [[i - 1, v]] : null;
+  if (id === 'trio') return [i - 1, i + 1].filter(j => j >= 0 && j <= last).map(j => [j, v]);
+  if (id === 'promote') { const j = s.tier.findIndex((t, j) => j > i && t !== s.tier[i]); return j < 0 ? null : [[j, v]]; }
+  return id === 'extra' ? [] : null;
+}
 function rigPlay(s, hi, i) {
   const id = s.hand[hi], c = CARDS[id];
   if (s.phase !== 'day' || !c || c.dead) return false;
-  if (c.aim && !s.seen.includes(i)) return false;
-  const last = s.tape.length - 1;
-  if (id === 'copy' && i + 1 > last || (id === 'back' || id === 'trio') && i < 1) return false;
+  const w = c.aim ? rigWhat(s, id, i) : []; if (!w) return false;
   rigSnap(s);
-  const see = j => { if (!s.seen.includes(j)) s.seen.push(j); }, v = s.tape[i];
-  if (id === 'copy') { s.tape[i + 1] = v; see(i + 1); }
-  if (id === 'back') { s.tape[i - 1] = v; see(i - 1); }
-  if (id === 'trio') { s.tape[i - 1] = v; see(i - 1); if (i < last) { s.tape[i + 1] = v; see(i + 1); } }
-  if (id === 'flip') s.tape[i] = flip(v);
-  if (id === 'up') s.tape[i] = (v + 1) % 100;
-  if (id === 'down') s.tape[i] = (v + 99) % 100;
-  if (id === 'shadow') s.tape[i] = shadow(v);
-  if (id === 'twin') s.tape[i] = Math.floor(v / 10) * 11;
-  if (id === 'extra') { s.tape.splice(i + 1, 0, v); s.tier.splice(i, 0, s.tier[i === last ? i - 1 : i]); s.seen = s.seen.map(j => j > i ? j + 1 : j); s.seen.push(i + 1); }
-  if (id === 'promote') { s.tape[last] = v; see(last); }
-  if (id === 'peek') { rigLeak(s, 4); s.undo = []; }
-  if (id === 'tea') s.odds = clamp(s.odds * 1.15, 0.3, RIG.max);
-  if (id === 'mouth') s.dbl = true;
+  w.forEach(([j, v]) => { s.tape[j] = v; if (!s.seen.includes(j)) s.seen.push(j); });
+  if (id === 'extra') { s.tape.splice(i + 1, 0, s.tape[i]); s.tier.splice(i, 0, s.tier[i]); s.seen = s.seen.map(j => j > i ? j + 1 : j); s.seen.push(i + 1); }
+  if (id === 'peek') { rigLeak(s, 3, 1); s.undo = []; }
+  if (id === 'tea') s.mul *= 1.25;
+  if (id === 'mouth') { s.mul *= 2; s.loud = true; }
   if (id === 'sore') s.sore = true;
   if (id === 'bribe') s.fav += 2;
-  if (id === 'wipe') { s.tape = s.tape.map(x => { if (x !== v) return x; let y; do y = ri(s, 100); while (y === v); return y; }); s.undo = []; }
   if (c.snitch) s.deck.push('snitch');
   s.hand.splice(hi, 1); return true;
 }
 function rigSwap(s, hi) { if (s.fav < 1 || s.phase !== 'day') return false; s.fav--; s.hand[hi] = rigHand(s); s.undo = []; return true; }
-function rigAsk(s) { if (s.fav < 2 || s.phase !== 'day') return false; s.fav -= 2; rigLeak(s, 4); s.undo = []; return true; }
+function rigAsk(s) { if (s.fav < 2 || s.phase !== 'day' || !rigHid(s, 1).length) return false; s.fav -= 2; rigLeak(s, RIG.ask, 1); s.undo = []; return true; }
 const rigStaked = s => s.bets.reduce((a, b) => a + b.amt, 0);
 function rigBet(s, n, amt) {
   if (s.phase !== 'day') return false;
-  const b = s.bets.find(b => b.n === n), room = Math.min(s.cash, RIG.limit) - rigStaked(s) + (b ? b.amt : 0);
+  const b = s.bets.find(b => b.n === n), room = s.cash - rigStaked(s) + (b ? b.amt : 0);
   amt = Math.floor(clamp(amt, 0, room));
   if (!b && (s.bets.length >= RIG.bets || amt <= 0)) return false;
   if (b) { b.amt = amt; if (!amt) s.bets = s.bets.filter(x => x !== b); } else s.bets.push({ n, amt });
   return true;
 }
-const rigHits = (s, n) => s.tape.reduce((a, v, i) => a + (v === n ? (i === s.tape.length - 1 ? 4 : 1) : 0), 0);
-const rigUnits = h => h + 0.5 * h * (h - 1) / 2; // the 1st hit pays x1, the 2nd x1.5, the 3rd x2...
+// Hits on n among the given slots, and what they return per unit staked
+const rigHits = (s, n, up = s.tape.keys()) => { let h = 0, x = 0; for (const i of up) if (s.tape[i] === n) { h++; x += PAYS[s.tier[i]]; } return { h, x: x * s.mul }; };
 function rigDraw(s) {
   if (s.phase !== 'day') return false;
-  const st = rigStaked(s), o0 = s.odds; let win = 0, hits = 0, back = 0;
-  const rows = s.bets.map(b => { const h = rigHits(s, b.n), pay = Math.round(b.amt * s.odds * rigUnits(h) * (s.dbl ? 2 : 1)); win += pay; hits += h; if (!h && s.sore) back += b.amt; return { ...b, h, pay }; });
-  s.cash += win + back - st;
-  let why;
-  if (!st) { s.odds *= RIG.rest; s.fav += 2; why = 'You sat out. The house relaxes a little and you gain two favours.'; }
-  else if (!hits) { const big = st >= RIG.baitMin; s.odds *= big ? RIG.bait : RIG.rest; why = big ? 'You lost properly, so the house offers better odds.' : 'A small loss. The house barely noticed.'; }
-  else { s.odds *= RIG.hitCut ** hits * (s.dbl ? 0.5 : 1); why = `${hits} hit${hits > 1 ? 's' : ''}. The house cuts your odds.`; }
-  s.odds = clamp(s.odds, 0.3, RIG.max);
-  s.oh.push(s.odds);
-  s.last = { rows, win, back, st, o0, o1: s.odds, why };
-  record(s, s.tape); s.phase = 'result';
+  const st = rigStaked(s); let win = 0, back = 0;
+  const rows = s.bets.map(b => { const { h, x } = rigHits(s, b.n), pay = Math.round(b.amt * x); win += pay; if (!h && s.sore) back += Math.round(b.amt / 2); return { ...b, h, pay }; });
+  s.cash += win + back - st; if (!st) s.fav += 2; s.quiet = s.loud;
+  s.last = { rows, win, back, st }; record(s, s.tape); s.phase = 'result';
   if (s.day === 7 && s.cash < RIG.targets[s.week - 1]) s.over = 'lose';
   else if (s.day === 7 && s.week === RIG.targets.length) s.over = 'win';
   else if (s.cash < 1) s.over = 'lose';
@@ -196,9 +201,9 @@ function bookAct(s, a) {
   if (a === 'refuse') {
     s.refused++; s.log = c.who === -2 ? (c.cop ? 'A plain-clothes officer walks off. Good call.' : 'The stranger shrugs and leaves. Just a customer.') : '';
     if (c.who >= 0 && !(has(s, 'tea') && s.refused <= 2)) { s.trust[c.who]--; s.log = `${FOLK[c.who].n} ${s.trust[c.who] <= 0 ? 'will not come back.' : 'looks hurt.'}`; }
-  } else if (c.cop) { const f = 250 * s.week; s.cash -= f; s.fine += f; s.log = `Police! You pay a fine of ₫${f}k.`; }
+  } else if (c.cop) { const f = 250 * s.week; s.cash -= f; s.fine += f; s.log = `Police! You pay a fine of ${f}k₫.`; }
   else if (a === 'take') { s.cash += c.amt; s.led.push({ n: c.n, kind: c.kind, amt: c.amt, who: c.who }); s.log = ''; }
-  else { const f = Math.max(1, Math.round(c.amt * (has(s, 'phone') ? 0.12 : 0.05))); s.cash += f; s.log = `Passed up. You keep ₫${f}k.`; }
+  else { const f = Math.max(1, Math.round(c.amt * (has(s, 'phone') ? 0.12 : 0.05))); s.cash += f; s.log = `Passed up. You keep ${f}k₫.`; }
   s.at++;
   if (s.at >= s.queue.length) { s.phase = 'close'; if (has(s, 'ear')) s.leak = shuffle(s, [...Array(26).keys()]).slice(0, 5).map(i => s.tape[i]); }
   return true;
@@ -285,5 +290,5 @@ function boardDraw(s) {
 }
 function boardNext(s) { if (s.phase !== 'result' || s.over) return false; tick(s); boardDay(s); return true; }
 
-globalThis.Core = { owned, rnd, ri, TIERS, SLOT_TIER, READ, DREAMS, flip, shadow, dreamNum, side, ring, CARDS, RIG, rigNew, rigPlay, rigUndo, rigSwap, rigAsk, rigBet, rigStaked, rigHits, rigUnits, rigDraw, rigNext, FOLK, PERKS, BOOK, bookNew, bookAct, owed, dePay, coverCost, bookCover, bookDraw, bookNext, has, TILES, BOARD, boardNew, price, boardBuy, boardRoll, boardMove, boardLamp, boardDraw, boardNext };
+globalThis.Core = { owned, rnd, ri, TIERS, SLOT_TIER, READ, DREAMS, flip, shadow, dreamNum, side, ring, CARDS, RIG, rigNew, rigPlay, rigUndo, rigSwap, rigAsk, rigBet, rigStaked, rigHits, rigWhat, rigHid, rigFix, PAYS, rigDraw, rigNext, FOLK, PERKS, BOOK, bookNew, bookAct, owed, dePay, coverCost, bookCover, bookDraw, bookNext, has, TILES, BOARD, boardNew, price, boardBuy, boardRoll, boardMove, boardLamp, boardDraw, boardNext };
 })();
