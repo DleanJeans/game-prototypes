@@ -1,6 +1,8 @@
 // The page: start screen, board, player panels. All rules live in core.js.
 const App = (() => {
 const C = Core, KEY = 'animal-racing-board-1', { ANIMALS: AN, PART_NAME: PN } = C;
+// Left to right as on the drawn animal, which faces right
+const SHOW = [...C.PARTS].reverse();
 const LIMBS = ['front', 'hind'], COLOR = ['#e0304e', '#f0a50f', '#8b4fd0', '#0f8a7b'], NAMES = ['Moss', 'Biscuit', 'Dynamo', 'Pickle'];
 let S = { seats: ['you', 'bot', 'bot', 'off'], line: false, fast: false, g: null }, ui = {}, timer = null, busy = false, hop = null;
 const $ = q => document.querySelector(q);
@@ -61,18 +63,26 @@ function count(x, y, n, deck) {
   const out = deck && !n, w = out ? 104 : 54;
   return `<g style="pointer-events:none"><rect x="${x - w / 2}" y="${y - 17}" width="${w}" height="34" rx="17" fill="${out ? '#e0304e' : deck ? '#ffd34d' : '#fff'}" stroke="#2b2340" stroke-width="4"/><text x="${x}" y="${y + (out ? 7 : 9)}" text-anchor="middle" font-size="${out ? 17 : 25}" fill="${out ? '#fff' : '#2b2340'}">${out ? 'Reshuffle' : n}</text></g>`;
 }
+// The card or cards just drawn, turned over: large in the middle for a person, small above its pile for a bot
+function drawnCards(g) {
+  const { part, cards } = g.drawn, bot = C.me(g).bot, s = bot ? .72 : 1.35, mid = bot ? 299 + SHOW.indexOf(part) * 152.5 + 70 : BOX / 2, top = bot ? 300 : 340;
+  return cards.map((c, i) => {
+    const x = Math.max(20, mid + (i - cards.length / 2) * 270 * s + 10 * s), lines = stat(part, c, '<br>').split('<br>');
+    return `<g transform="translate(${x} ${top}) scale(${s})"><g class="flip"><rect x="6" y="8" width="250" height="${340}" rx="24" fill="#0006"/><rect width="250" height="340" rx="24" fill="${skin(c)}" stroke="#fff" stroke-width="7"/><rect x="15" y="15" width="220" height="172" rx="13" fill="#fffdf6"/>${inset(Art.part(part, c), 25, 22, 200, 158)}<rect x="15" y="197" width="220" height="128" rx="13" fill="#fffdf6"/><text x="125" y="228" text-anchor="middle" font-size="26" fill="#2b2340">${AN[c].n}</text>${[PN[part], ...lines].map((t, j) => `<text x="125" y="${251 + j * 22}" text-anchor="middle" style="font:${j ? 800 : 500} 19px Nunito,sans-serif" fill="${j ? '#2b2340' : '#5d5574'}">${t}</text>`).join('')}</g></g>`;
+  }).join('');
+}
 function boardSvg(g) {
   const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', r = human && g.phase === 'move' ? C.reach(g) : {};
   const spots = Object.keys(C.N).map(n => {
     const [x, y] = px(n), m = C.N[n], [f, e] = GROUND[m.t], on = r[n], eat = on && !g.ate && C.food(C.me(g), n);
     return `<g ${on ? `data-a="move" data-v="${n}" role="button" tabindex="0" id="sp-${n}"` : ''} aria-label="${label(n)}"><title>${label(n)}</title><rect x="${x - 57}" y="${y - 57}" width="114" height="114" rx="${isNaN(n) ? 50 : 20}" fill="${m.k === 'start' ? '#fff' : m.k === 'lab' ? '#e3d2f7' : f}" stroke="${m.k === 'start' ? '#2b2340' : m.k === 'lab' ? '#8b4fd0' : e}" stroke-width="5"/>${ground(m.t, x, y)}${mark(m.k, x, y)}${on ? `<rect class="ring" x="${x - 54}" y="${y - 54}" width="108" height="108" rx="${isNaN(n) ? 48 : 18}" fill="#fff2" stroke="${eat ? '#ff7a1a' : '#e0304e'}" stroke-width="9"/>` : ''}</g>`;
   }).join('');
-  const piles = `<g transform="translate(-46 -73) scale(1.25)">${C.PARTS.map((k, i) => {
+  const piles = `<g transform="translate(-46 -73) scale(1.25)">${SHOW.map((k, i) => {
     const x = 276 + i * 122, up = C.top(g, k), go = human && C.may(g, k), goUp = human && C.mayUp(g, k);
     return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><title>${g.deck[k].length} left in the ${low(PN[k])} pile. When it is empty, the next draw shuffles the face-up cards back in, except the top one.</title><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
 <g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><title>${g.up[k].length} face-up ${low(PN[k])} card${g.up[k].length === 1 ? '' : 's'}</title><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>${count(x + 56, 394, g.deck[k].length, true)}${count(x + 56, 534, g.up[k].length)}</g>`;
   }).join('')}</g>`;
-  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}</svg>`;
+  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}${g.phase === 'keep' && !busy ? `${human ? `<rect class="dim still" width="${BOX}" height="${BOX}" fill="#17122b"/>` : ''}${drawnCards(g)}` : ''}</svg>`;
 }
 function tokens(g) {
   const where = g.players.map(p => hop && hop.who === p.i ? hop.at : p.pos);
@@ -89,7 +99,7 @@ function action(g) {
   const p = C.me(g), wrap = (h, b) => `<section class="paper act" style="--pc:${COLOR[g.turn]}"><h2>${h}</h2>${b}</section>`;
   if (g.phase === 'over') { const w = g.players[g.over.who]; return `<section class="paper act end" style="--pc:${COLOR[w.i]}">${Art.pic(w.parts)}<h2>${w.name === 'You' ? 'You win' : w.name + ' wins'} with a whole ${low(AN[g.over.a].n)}</h2><button class="btn" id="again" data-a="again">Play again</button></section>`; }
   const turn = p.name === 'You' ? 'Your turn' : `${p.name}'s turn`;
-  if (p.bot || busy) { const l = g.log.filter(l => l.who === g.turn).at(-1); return wrap(p.bot ? turn : 'Off you go', `<div class="row">${g.phase !== 'draw' && g.moved || g.phase === 'move' ? Art.dice(g.dice) : ''}<span>${p.bot && l && (ui.from ?? 0) < ui.seen ? `${p.name} ${l.t}.` : p.bot ? 'Thinking it over.' : ''}</span></div>`); }
+  if (p.bot || busy) { const l = g.log.filter(l => l.who === g.turn).at(-1); return wrap(p.bot ? turn : 'Off you go', `<div class="row">${g.phase !== 'draw' && g.moved || g.phase === 'move' ? Art.dice(g.dice) : ''}<span>${p.bot && g.phase === "keep" ? `${p.name} drew ${g.drawn.cards.map(a => low(AN[a].n)).join(" and ")} ${low(PN[g.drawn.part])}.` : p.bot && l && (ui.from ?? 0) < ui.seen ? `${p.name} ${l.t}.` : p.bot ? 'Thinking it over.' : ''}</span></div>`); }
   if (g.phase === 'draw') {
     const d = g.draws[0], t = d.part ? `Tap the glowing ${low(PN[d.part])} pile.` : d.why === 'lap' ? 'Tap a glowing pile, or take one of the face-up cards.' : 'Tap one of the four glowing piles on the board.';
     return wrap(d.why === 'turn' ? `${turn}: draw a part` : WHY[d.why], `<div class="row"><span style="flex:1 1 200px">${t}</span><button class="chip" id="skip" data-a="skip">Skip this draw</button></div>`);
@@ -111,12 +121,12 @@ function action(g) {
 function mat(g, p) {
   const b = C.best(p), h = C.head(p), sk = [...C.skills(p)], ab = C.ABILITY[h.ab];
   return `<section class="paper mat"><div>${Art.pic(p.parts)}</div><div><h2>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match yet'}</h2><ul class="facts"><li><b>${steps(C.speed(p))}</b> on every roll</li><li><b>${sk.length ? sk.map(s => C.SKILL[s]).join(', ') : 'No terrain skills'}</b></li><li><b>${ab.n}.</b> ${ab.s || ab.t}</li><li><b>${h.eats.map(e => e[0].toUpperCase() + e.slice(1)).join(' and ')}</b> gives ${C.boost(p)} more steps</li></ul></div>
-<div class="cards">${C.PARTS.map(k => card(k, p.parts[k], b.n > 1 && p.parts[k] === b.a)).join('')}</div></section>`;
+<div class="cards">${SHOW.map(k => card(k, p.parts[k], b.n > 1 && p.parts[k] === b.a)).join('')}</div></section>`;
 }
 function racers(g) {
   return `<section class="paper"><h3 style="margin-bottom:6px">Racers, round ${g.round}</h3><div class="who">${g.players.map(p => {
     const b = C.best(p), st = [`${p.laps} lap${p.laps === 1 ? '' : 's'}`, p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(', ');
-    return `<div class="pl ${p.i === g.turn ? 'on' : ''}">${Art.pic(p.parts)}<div><b><i style="background:${COLOR[p.i]}"></i>${p.name}</b><small>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match'}</small><small class="mute">${st}</small></div><div class="sw">${C.PARTS.map(k => `<button id="sw-${p.i}-${k}" data-tip="${p.i} ${k}" style="--c:${skin(p.parts[k])}" aria-label="${p.name}: ${AN[p.parts[k]].n} ${low(PN[k])}, ${stat(k, p.parts[k])}">${Art.icon(k).replace(/#e0304e/g, '#2b2340').replace(/#2b234033/g, '#ffffff88')}</button>`).join('')}</div></div>`;
+    return `<div class="pl ${p.i === g.turn ? 'on' : ''}">${Art.pic(p.parts)}<div><b><i style="background:${COLOR[p.i]}"></i>${p.name}</b><small>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match'}</small><small class="mute">${st}</small></div><div class="sw">${SHOW.map(k => `<button id="sw-${p.i}-${k}" data-tip="${p.i} ${k}" style="--c:${skin(p.parts[k])}" aria-label="${p.name}: ${AN[p.parts[k]].n} ${low(PN[k])}, ${stat(k, p.parts[k])}">${Art.icon(k).replace(/#e0304e/g, '#2b2340').replace(/#2b234033/g, '#ffffff88')}</button>`).join('')}</div></div>`;
   }).join('')}</div></section>`;
 }
 const logs = g => `<section class="paper"><h3 style="margin-bottom:6px">What happened</h3><ul class="log">${g.log.slice(-6).reverse().map(l => `<li><b style="--pc:${COLOR[l.who] === '#f0a50f' ? '#8f5f00' : COLOR[l.who]}">${g.players[l.who].name}</b> ${g.players[l.who].name === 'You' ? l.t.replace(/^is /, 'are ').replace('and wins', 'and win') : l.t}</li>`).join('') || '<li class="mute">Nothing yet.</li>'}</ul></section>`;
@@ -131,7 +141,7 @@ function help(line) {
 <li>Water and rock cost ${C.RULES.rough} steps to enter, or 1 if you can swim or climb. Without enough steps left, you stop in front of it. The canyon needs wings or a jump.</li>
 <li>Food your head can eat gives more steps at once, one time per turn.</li>
 <li>Biting, poisonous and ramming heads hit rivals on your space or one space away when you stop. Large bodies shrug it off.</li></ul>
-<div class="scroll"><table><tr><th>Animal</th>${C.PARTS.map(k => `<th>${PN[k]}</th>`).join('')}</tr>${C.KINDS.map(a => `<tr><td><b>${AN[a].n}</b></td>${C.PARTS.map(k => `<td>${stat(k, a)}</td>`).join('')}</tr>`).join('')}</table></div>
+<div class="scroll"><table><tr><th>Animal</th>${SHOW.map(k => `<th>${PN[k]}</th>`).join('')}</tr>${C.KINDS.map(a => `<tr><td><b>${AN[a].n}</b></td>${SHOW.map(k => `<td>${stat(k, a)}</td>`).join('')}</tr>`).join('')}</table></div>
 <p style="margin-top:10px"><b>Heads:</b> ${Object.values(C.ABILITY).map(a => `${a.n}: ${low(a.t[0]) + a.t.slice(1)}`).join('. ')}.</p></details>`;
 }
 
@@ -188,7 +198,7 @@ function flow() {
   const p = C.me(g), l = g.log.at(-1); if (l) $('#say').textContent = `${g.players[l.who].name} ${l.t}`;
   if (g.phase === 'done') return later(() => { ui.from = g.log.length; ui.seen = g.log.length; C.endTurn(g); flow(); }, p.bot ? wait() : 700);
   if (g.phase === 'move' && !p.bot) { const r = Object.keys(C.reach(g)); if (r.length === 1) return later(() => { const from = p.pos; if (C.move(g, r[0])) run(g, p, from); }, 900); return; }
-  if (p.bot) later(() => { const from = p.pos, was = g.phase; C.bot(g); ui.seen = g.log.length; was === 'move' ? run(g, p, from) : flow(); }, wait() * (g.phase === 'keep' ? .5 : 1));
+  if (p.bot) later(() => { const from = p.pos, was = g.phase; C.bot(g); ui.seen = g.log.length; was === 'move' ? run(g, p, from) : flow(); }, wait() * (g.phase === 'keep' ? 1.4 : 1));
 }
 const wait = () => S.fast ? 160 : 750;
 // Walks the token along g.path before showing what happened there

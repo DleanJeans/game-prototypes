@@ -28,6 +28,7 @@ button:disabled{cursor:default}
 @keyframes glow{from{stroke-opacity:.75}to{stroke-opacity:1;stroke-width:13}}
 /* While you draw, everything on the board but the cards you can take goes dark */
 .dim{opacity:.74;pointer-events:none;animation:dusk .25s ease-out}@keyframes dusk{from{opacity:0}}
+.dim.still{animation:none}.flip{transform-box:fill-box;transform-origin:center;animation:flip .32s ease-out}@keyframes flip{from{transform:scale(.05,.8)}60%{transform:scale(1.06)}}
 .side{display:grid;gap:14px}
 .act{border-top:10px solid var(--pc)}
 .act .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
