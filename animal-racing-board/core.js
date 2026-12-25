@@ -102,7 +102,7 @@ const may = (s, k) => s.phase === 'draw' && (!s.draws[0].part || s.draws[0].part
 // Face-up cards are the prize for racing: only finishing a lap lets you take one.
 const mayUp = (s, k) => may(s, k) && s.draws[0].why === 'lap' && !!top(s, k);
 function blind(s, k) {
-  if (!s.deck[k].length) { const t = s.up[k].pop(); s.deck[k] = shuffle(s, s.up[k]); s.up[k] = t ? [t] : []; }
+  if (!s.deck[k].length) { const t = s.up[k].pop(); s.deck[k] = shuffle(s, s.up[k]); s.up[k] = t ? [t] : []; note(s, `reshuffled the ${PART_NAME[k].toLowerCase()} pile`); }
   return s.deck[k].pop();
 }
 function place(s, k, a) { const p = me(s), old = p.parts[k]; p.parts[k] = a; s.up[k].push(old); }

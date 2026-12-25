@@ -47,7 +47,9 @@ button:disabled{cursor:default}
 .pl{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 8px;border-radius:12px}.pl.on{background:#fff0b8}
 .pl .pic{width:62px}.pl b i{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .pl small{font-size:13px;display:block;line-height:1.3}
-.sw{display:flex;gap:4px}.sw span{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--c)}.sw .ico{width:29px}
+.sw{display:flex;gap:4px}.sw button{width:34px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--c)}.sw .ico{width:29px}
+.sw button:hover{outline:3px solid var(--ink)}
+#tip{position:fixed;z-index:5;width:210px;pointer-events:none;filter:drop-shadow(0 6px 14px #0006)}#tip .card{border:3px solid #fff}#tip .pic{height:112px}#tip .card div{white-space:normal;font-size:14px;line-height:1.35;padding:7px 9px}#tip b{font-size:15px}#tip p{margin-top:5px}
 .log{list-style:none;padding:0;font-size:14px}.log li{padding:2px 0}.log b{color:var(--pc)}
 .help summary{font-weight:900;min-height:44px;display:flex;align-items:center;cursor:pointer}.help summary::after{content:'+';margin-left:auto;font:400 24px/1 'Titan One'}.help[open] summary::after{content:'−'}.help li{margin:5px 0}.help table{border-collapse:collapse;width:100%;font-size:14px}.help td,.help th{text-align:left;padding:5px 8px 5px 0;border-top:1px solid var(--line);vertical-align:top}
 .scroll{overflow-x:auto}.scroll table{min-width:620px}
@@ -65,6 +67,6 @@ button:disabled{cursor:default}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* No room for board and panel side by side: stack them, with the action card still in view */
 @media(max-width:1040px){.game{grid-template-columns:minmax(0,1fr)}#board{max-width:max(480px,calc(100vh - 300px));margin:0 auto}.act{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 3px #2b234022,0 6px 18px #0004}}
-@media(max-width:620px){#main{padding-inline:10px}#top{padding-inline:10px;gap:6px}#top h1{font-size:21px}#top .chip{font-size:14px;padding:0 10px}.seats{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr}.field{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(transparent 40%,#7cc65b 40%)}.field .pic:nth-child(n+3){display:none}.paper{padding:14px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mat{gap:4px 8px}.mat h2{font-size:21px}.facts{font-size:14px}#board{max-width:100%}.card .pic{height:58px}.pick .pic{height:92px}.pick{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.sw span{width:27px;height:26px}.sw .ico{width:23px}.pl{gap:7px;padding-inline:4px}}
-@media(max-width:380px){.pl{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.pl .pic{width:46px}.sw{gap:3px}.sw span{width:23px}.sw .ico{width:20px}}
+@media(max-width:620px){#main{padding-inline:10px}#top{padding-inline:10px;gap:6px}#top h1{font-size:21px}#top .chip{font-size:14px;padding:0 10px}.seats{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr}.field{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(transparent 40%,#7cc65b 40%)}.field .pic:nth-child(n+3){display:none}.paper{padding:14px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mat{gap:4px 8px}.mat h2{font-size:21px}.facts{font-size:14px}#board{max-width:100%}.card .pic{height:58px}.pick .pic{height:92px}.pick{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.sw button{width:27px;height:26px}.sw .ico{width:23px}.pl{gap:7px;padding-inline:4px}}
+@media(max-width:380px){.pl{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.pl .pic{width:46px}.sw{gap:3px}.sw button{width:23px}.sw .ico{width:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

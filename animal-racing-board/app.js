@@ -56,6 +56,11 @@ ${st(r, '#2f93c9', 116)}${st(r, '#5cc0ee', 100)}${st(m, '#96816f', 104)}${st(c, 
 ${peak(560, 330, 1.25)}${peak(676, 348, .9)}${tree(930, 975, 1.3)}${tree(845, 1000, 1)}${tree(960, 640, 1.1)}${tree(690, 985, .9)}
 ${C.PATHS.map((p, i) => { const [x, y] = [[260, 922], [262, 266], [921, 262]][i]; return `<text x="${x}" y="${y}" text-anchor="middle" font-size="27" fill="${['#0d4a70', '#4a392b', '#fff'][i]}" transform="rotate(${[45, -45, 45][i]} ${x} ${y})">${p.n}</text>`; }).join('')}`;
 }
+// How many cards are in a stack. An empty pile says that the next draw reshuffles it.
+function count(x, y, n, deck) {
+  const out = deck && !n, w = out ? 104 : 54;
+  return `<g style="pointer-events:none"><rect x="${x - w / 2}" y="${y - 17}" width="${w}" height="34" rx="17" fill="${out ? '#e0304e' : deck ? '#ffd34d' : '#fff'}" stroke="#2b2340" stroke-width="4"/><text x="${x}" y="${y + (out ? 7 : 9)}" text-anchor="middle" font-size="${out ? 17 : 25}" fill="${out ? '#fff' : '#2b2340'}">${out ? 'Reshuffle' : n}</text></g>`;
+}
 function boardSvg(g) {
   const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', r = human && g.phase === 'move' ? C.reach(g) : {};
   const spots = Object.keys(C.N).map(n => {
@@ -64,8 +69,8 @@ function boardSvg(g) {
   }).join('');
   const piles = `<g transform="translate(-46 -73) scale(1.25)">${C.PARTS.map((k, i) => {
     const x = 276 + i * 122, up = C.top(g, k), go = human && C.may(g, k), goUp = human && C.mayUp(g, k);
-    return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
-<g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g></g>`;
+    return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><title>${g.deck[k].length} left in the ${low(PN[k])} pile. When it is empty, the next draw shuffles the face-up cards back in, except the top one.</title><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
+<g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><title>${g.up[k].length} face-up ${low(PN[k])} card${g.up[k].length === 1 ? '' : 's'}</title><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>${count(x + 56, 394, g.deck[k].length, true)}${count(x + 56, 534, g.up[k].length)}</g>`;
   }).join('')}</g>`;
   return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}</svg>`;
 }
@@ -111,7 +116,7 @@ function mat(g, p) {
 function racers(g) {
   return `<section class="paper"><h3 style="margin-bottom:6px">Racers, round ${g.round}</h3><div class="who">${g.players.map(p => {
     const b = C.best(p), st = [`${p.laps} lap${p.laps === 1 ? '' : 's'}`, p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(', ');
-    return `<div class="pl ${p.i === g.turn ? 'on' : ''}">${Art.pic(p.parts)}<div><b><i style="background:${COLOR[p.i]}"></i>${p.name}</b><small>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match'}</small><small class="mute">${st}</small></div><div class="sw">${C.PARTS.map(k => `<span style="--c:${skin(p.parts[k])}" title="${AN[p.parts[k]].n} ${low(PN[k])}">${Art.icon(k).replace(/#e0304e/g, '#2b2340').replace(/#2b234033/g, '#ffffff88')}</span>`).join('')}</div></div>`;
+    return `<div class="pl ${p.i === g.turn ? 'on' : ''}">${Art.pic(p.parts)}<div><b><i style="background:${COLOR[p.i]}"></i>${p.name}</b><small>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match'}</small><small class="mute">${st}</small></div><div class="sw">${C.PARTS.map(k => `<button id="sw-${p.i}-${k}" data-tip="${p.i} ${k}" style="--c:${skin(p.parts[k])}" aria-label="${p.name}: ${AN[p.parts[k]].n} ${low(PN[k])}, ${stat(k, p.parts[k])}">${Art.icon(k).replace(/#e0304e/g, '#2b2340').replace(/#2b234033/g, '#ffffff88')}</button>`).join('')}</div></div>`;
   }).join('')}</div></section>`;
 }
 const logs = g => `<section class="paper"><h3 style="margin-bottom:6px">What happened</h3><ul class="log">${g.log.slice(-6).reverse().map(l => `<li><b style="--pc:${COLOR[l.who] === '#f0a50f' ? '#8f5f00' : COLOR[l.who]}">${g.players[l.who].name}</b> ${g.players[l.who].name === 'You' ? l.t.replace(/^is /, 'are ').replace('and wins', 'and win') : l.t}</li>`).join('') || '<li class="mute">Nothing yet.</li>'}</ul></section>`;
@@ -120,12 +125,36 @@ function help(line) {
 <li>Your animal is four cards: head, body, front limbs and hind limbs. <b>Collect four of the same animal${line ? ', then cross the start line as that animal, to win' : ' to win'}.</b></li>
 <li>Each turn, draw from one of the four piles. Attach the new part or toss it. Then roll one die, add your speed and run exactly that far.</li>
 <li>The roll decides where you land. You only choose the way at a fork. A space with a part on it, or a lab, gives another draw.</li>
+<li>The numbers show how many cards each stack holds. When a face-down pile is empty, the next draw from it shuffles the face-up cards below back in, except the top one.</li>
 <li>Every lap gives a bonus draw, and only that one can take a face-up card.</li>
 <li>Water and rock cost ${C.RULES.rough} steps to enter, or 1 if you can swim or climb. Without enough steps left, you stop in front of it. The canyon needs wings or a jump.</li>
 <li>Food your head can eat gives more steps at once, one time per turn.</li>
 <li>Biting, poisonous and ramming heads hit rivals on your space or one space away when you stop. Large bodies shrug it off.</li></ul>
 <div class="scroll"><table><tr><th>Animal</th>${C.PARTS.map(k => `<th>${PN[k]}</th>`).join('')}</tr>${C.KINDS.map(a => `<tr><td><b>${AN[a].n}</b></td>${C.PARTS.map(k => `<td>${stat(k, a)}</td>`).join('')}</tr>`).join('')}</table></div>
 <p style="margin-top:10px"><b>Heads:</b> ${Object.values(C.ABILITY).map(a => `${a.n}: ${low(a.t[0]) + a.t.slice(1)}`).join('. ')}.</p></details>`;
+}
+
+/* ---------- the card that pops up over a racer's small squares ---------- */
+// It lives outside #main and is kept by key, so it stays open and up to date while the bots play.
+let tipKey = null;
+function tip(key) {
+  tipKey = key; const el = $('#tip'), b = key && document.querySelector(`[data-tip="${key}"]`);
+  if (!b) { tipKey = null; el.hidden = true; return; }
+  const [i, k] = key.split(' '), p = S.g.players[i], a = p.parts[k], ab = k === 'head' ? C.ABILITY[AN[a].head.ab] : null;
+  const same = C.PARTS.filter(x => p.parts[x] === a).length;
+  el.innerHTML = `<div class="card" style="--c:${skin(a)}">${Art.part(k, a)}<div><b>${AN[a].n} ${low(PN[k])}</b>${stat(k, a, '<br>')}${ab && AN[a].head.ab !== 'tongue' ? `<p>${ab.t}</p>` : ''}${same > 1 ? `<p><b>${same} of 4 ${low(AN[a].n)}</b></p>` : ''}</div></div>`;
+  el.hidden = false; const q = b.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  el.style.left = Math.max(8, Math.min(innerWidth - w - 8, q.left + q.width / 2 - w / 2)) + 'px';
+  el.style.top = (q.top - h - 10 > 8 ? q.top - h - 10 : q.bottom + 10) + 'px';
+}
+function tips() {
+  const of = e => e.target.closest?.('[data-tip]')?.dataset.tip;
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') { const k = of(e); if (k !== (tipKey ?? undefined)) tip(k); } });
+  document.addEventListener('focusin', e => { const k = of(e); if (k && e.target.matches(':focus-visible')) tip(k); });
+  document.addEventListener('focusout', e => { if (of(e) && e.relatedTarget) tip(null); });
+  document.addEventListener('click', e => { if (e.pointerType === 'touch') { const k = of(e); tip(k && k !== tipKey ? k : null); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') tip(null); });
+  addEventListener('scroll', () => { if (tipKey) tip(tipKey); }, { passive: true });
 }
 
 /* ---------- pages ---------- */
@@ -147,7 +176,7 @@ function render() {
     const me = C.me(g).bot ? g.players[ui.view ?? 0].bot ? g.players.find(p => !p.bot) || C.me(g) : g.players[ui.view ?? 0] : C.me(g); ui.view = me.i;
     $('#main').innerHTML = `<div class="game"><div>${boardSvg(g)}</div><div class="side">${action(g)}${mat(g, me)}${racers(g)}${logs(g)}</div></div>${help(g.line)}`;
   }
-  if (id) document.getElementById(id)?.focus({ preventScroll: true }); scrollTo(0, y);
+  if (id) document.getElementById(id)?.focus({ preventScroll: true }); scrollTo(0, y); if (tipKey) tip(tipKey);
 }
 
 /* ---------- running the game ---------- */
@@ -192,6 +221,7 @@ function press(b) {
 function boot() {
   const start = d => {
     S = { ...S, ...load(), ...(d?.S || {}) }; if (S.g && S.g.v !== 2) S.g = null; /* races from the old, smaller map */ flow();
+    tips();
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) press(b); });
     document.addEventListener('keydown', e => { const b = e.target.closest?.('g[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(b); } });
     document.addEventListener('toggle', e => { if (e.target.id === 'help') ui.help = e.target.open; }, true);
