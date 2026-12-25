@@ -8,8 +8,8 @@ const START = { build: deal(), track: 'green', mute: false, best: {} };
 let S = { ...START }, w = null, raf = 0, last = 0, acc = 0, cam = { x: 0, y: 0, lead: 0 }, bits = [], texts = [], shake = 0, ended = 0, sub = '';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
 const okBuild = b => b && C.SLOTS.every(s => C.ANIMALS.includes(b[s]));
-try { const d = JSON.parse(localStorage.getItem('patchwork-derby-1')); if (d) S = { ...START, ...d, build: START.build }; } catch {}
-const save = () => { try { localStorage.setItem('patchwork-derby-1', JSON.stringify(S)); } catch {} };
+try { const d = JSON.parse(localStorage.getItem('animal-racing-platformer-1')); if (d) S = { ...START, ...d, build: START.build }; } catch {}
+const save = () => { try { localStorage.setItem('animal-racing-platformer-1', JSON.stringify(S)); } catch {} };
 const fit = cv => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height); return [x, r.width, r.height]; };
 
 /* ---------- sound: tiny synth blips ---------- */
