@@ -19,13 +19,15 @@ button:disabled{cursor:default}
 .chip{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:15px}.chip.on{background:var(--ink);color:#fff}
 
 /* game */
-.game{display:grid;grid-template-columns:minmax(0,min(100%,calc(100vh - 92px))) minmax(330px,1fr);gap:20px;align-items:start}
+.game{display:grid;grid-template-columns:minmax(0,calc(100vh - 92px)) minmax(540px,1fr);gap:20px;align-items:start}
 #board{width:100%;height:auto;border-radius:22px;box-shadow:0 6px 0 #1b6d9255;user-select:none}
 #board [data-a]{cursor:pointer}
 #board text{font-family:'Titan One',Nunito,sans-serif}
 #board :focus{outline:none}#board :focus-visible .ring{stroke:var(--ink)}
 .ring{animation:glow 1s ease-in-out infinite alternate}
 @keyframes glow{from{stroke-opacity:.75}to{stroke-opacity:1;stroke-width:13}}
+/* While you draw, everything on the board but the cards you can take goes dark */
+.dim{opacity:.74;pointer-events:none;animation:dusk .25s ease-out}@keyframes dusk{from{opacity:0}}
 .side{display:grid;gap:14px}
 .act{border-top:10px solid var(--pc)}
 .act .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
@@ -34,9 +36,9 @@ button:disabled{cursor:default}
 .pick>button{border:3px solid var(--line);border-radius:14px;padding:8px 10px 12px;background:#fff;text-align:center;display:flex;flex-direction:column;align-items:center}
 .pick>button:hover,.pick>button:focus-visible{border-color:var(--red)}.pick .pic{height:118px;width:100%}
 .pick b.go{font:400 17px/1.15 'Titan One',Nunito;color:var(--red)}.pick .hit{background:#fff3c4;border-color:var(--sun)}.pick small{font-size:14px;line-height:1.3;margin-top:4px}
-.mat{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:4px 16px;align-items:center}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
 .mat .pic{width:100%;max-height:200px}
-.facts{list-style:none;padding:0;font-size:15px}.facts li{margin:5px 0}
+.facts,.card div,.pl{white-space:nowrap}.facts{list-style:none;padding:0;font-size:15px}.facts li{margin:5px 0}
 .cards{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .card{border-radius:12px;background:var(--c);padding:6px;display:flex;flex-direction:column}.card .pic{height:74px;width:100%;max-height:none;background:#ffffffc9;border-radius:8px;padding:4px}
 .card div{background:#ffffffe8;border-radius:8px;margin-top:5px;padding:5px 6px;flex:1;font-size:13px;line-height:1.25}.card b{display:block;font-size:14px}
@@ -61,6 +63,8 @@ button:disabled{cursor:default}
 .rule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:20px}.rule button{text-align:left;border:3px solid transparent}.rule button.on{border-color:var(--ink);background:#fff3c4}.rule b{display:block;font:400 18px/1.2 'Titan One',Nunito;margin-bottom:4px}
 .center{text-align:center}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:620px){#main{padding-inline:10px}#top{padding-inline:10px;gap:6px}#top h1{font-size:21px}#top .chip{font-size:14px;padding:0 10px}.seats{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr}.field{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(transparent 40%,#7cc65b 40%)}.field .pic:nth-child(n+3){display:none}.paper{padding:14px 12px}.cards{gap:5px}.card{padding:4px}.card .pic{height:58px}.pick .pic{height:92px}.pick{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.sw span{width:27px;height:26px}.sw .ico{width:23px}.pl{gap:7px;padding-inline:4px}.act{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 3px #2b234022,0 6px 18px #0004}}
+/* No room for board and panel side by side: stack them, with the action card still in view */
+@media(max-width:1040px){.game{grid-template-columns:minmax(0,1fr)}#board{max-width:max(480px,calc(100vh - 300px));margin:0 auto}.act{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 3px #2b234022,0 6px 18px #0004}}
+@media(max-width:620px){#main{padding-inline:10px}#top{padding-inline:10px;gap:6px}#top h1{font-size:21px}#top .chip{font-size:14px;padding:0 10px}.seats{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr}.field{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(transparent 40%,#7cc65b 40%)}.field .pic:nth-child(n+3){display:none}.paper{padding:14px 12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mat{gap:4px 8px}.mat h2{font-size:21px}.facts{font-size:14px}#board{max-width:100%}.card .pic{height:58px}.pick .pic{height:92px}.pick{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.sw span{width:27px;height:26px}.sw .ico{width:23px}.pl{gap:7px;padding-inline:4px}}
+@media(max-width:380px){.pl{grid-template-columns:46px minmax(0,1fr) auto;gap:5px}.pl .pic{width:46px}.sw{gap:3px}.sw span{width:23px}.sw .ico{width:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

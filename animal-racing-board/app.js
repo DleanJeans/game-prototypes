@@ -13,13 +13,13 @@ const signed = n => (n < 0 ? '−' : '+') + Math.abs(n);
 const steps = n => `${signed(n)} step${Math.abs(n) === 1 ? '' : 's'}`;
 
 /* ---------- words for a card ---------- */
-function stat(k, a) {
+function stat(k, a, sep = ', ') { // sep '<br>' gives one fact per line, short enough not to wrap on a card
   const x = AN[a];
-  if (k === 'head') return `${C.ABILITY[x.head.ab].n}. Eats ${x.head.eats.join(' and ')}`;
-  if (k === 'body') return `${C.SIZE[x.body].n}. ${C.SIZE[x.body].t}`;
-  return [x[k].sp ? steps(x[k].sp) : '', ...x[k].sk.map(s => C.SKILL[s])].filter(Boolean).join(', ');
+  if (k === 'head') return [C.ABILITY[x.head.ab].n, `Eats ${x.head.eats.join(', ')}`].join(sep);
+  if (k === 'body') return { S: ['Small', '+1 step'], M: ['Medium', `Food +${C.RULES.foodM} steps`], L: ['Large, −1 step', 'Attack-proof'] }[x.body].join(sep);
+  return [x[k].sp ? steps(x[k].sp) : '', ...x[k].sk.map(s => C.SKILL[s])].filter(Boolean).join(sep);
 }
-const card = (k, a, ok) => `<div class="card ${ok ? 'ok' : ''}" style="--c:${skin(a)}">${Art.part(k, a)}<div><b>${AN[a].n}</b>${stat(k, a)}</div></div>`;
+const card = (k, a, ok) => `<div class="card ${ok ? 'ok' : ''}" style="--c:${skin(a)}">${Art.part(k, a)}<div><b>${AN[a].n}</b>${stat(k, a, '<br>')}</div></div>`;
 
 /* ---------- board ---------- */
 const U = 130, px = n => [C.N[n].x * U + U / 2 + 5, C.N[n].y * U + U / 2 + 5];
@@ -54,17 +54,17 @@ ${peak(470, 334, .95)}${peak(556, 346, .7)}${tree(720, 752)}${tree(655, 768, .8)
 ${C.PATHS.map((p, i) => { const [x, y] = [[218, 748], [206, 208], [716, 214]][i]; return `<text x="${x}" y="${y}" text-anchor="middle" font-size="21" fill="${['#0d4a70', '#4a392b', '#fff'][i]}" transform="rotate(${[45, -45, 45][i]} ${x} ${y})">${p.n}</text>`; }).join('')}`;
 }
 function boardSvg(g) {
-  const human = !C.me(g).bot && !busy, r = human && g.phase === 'move' ? C.reach(g) : {};
+  const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', r = human && g.phase === 'move' ? C.reach(g) : {};
   const spots = Object.keys(C.N).map(n => {
     const [x, y] = px(n), m = C.N[n], [f, e] = GROUND[m.t], on = r[n], eat = on && !g.ate && C.food(C.me(g), n);
     return `<g ${on ? `data-a="move" data-v="${n}" role="button" tabindex="0" id="sp-${n}"` : ''} aria-label="${label(n)}"><title>${label(n)}</title><rect x="${x - 57}" y="${y - 57}" width="114" height="114" rx="${isNaN(n) ? 50 : 20}" fill="${m.k === 'start' ? '#fff' : m.k === 'lab' ? '#e3d2f7' : f}" stroke="${m.k === 'start' ? '#2b2340' : m.k === 'lab' ? '#8b4fd0' : e}" stroke-width="5"/>${ground(m.t, x, y)}${mark(m.k, x, y)}${on ? `<rect class="ring" x="${x - 54}" y="${y - 54}" width="108" height="108" rx="${isNaN(n) ? 48 : 18}" fill="#fff2" stroke="${eat ? '#ff7a1a' : '#e0304e'}" stroke-width="9"/>` : ''}</g>`;
   }).join('');
   const piles = C.PARTS.map((k, i) => {
-    const x = 276 + i * 122, up = C.top(g, k), go = human && C.may(g, k), goUp = human && C.mayUp(g, k), dim = g.phase === 'draw' && human && !go;
-    return `<g opacity="${dim ? .4 : 1}"><g ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
-<g ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g></g>`;
+    const x = 276 + i * 122, up = C.top(g, k), go = human && C.may(g, k), goUp = human && C.mayUp(g, k);
+    return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
+<g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g></g>`;
   }).join('');
-  return `<svg id="board" viewBox="0 0 920 920" role="group" aria-label="Race board">${scenery()}${spots}<text x="578" y="694" text-anchor="middle" font-size="21" fill="#23451a">Finish a lap to take a face-up card</text>${piles}<g id="tokens">${tokens(g)}</g></svg>`;
+  return `<svg id="board" viewBox="0 0 920 920" role="group" aria-label="Race board">${scenery()}${spots}<text x="578" y="694" text-anchor="middle" font-size="21" fill="#23451a">Finish a lap to take a face-up card</text>${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="920" height="920" fill="#17122b"/>${piles}` : ''}</svg>`;
 }
 function tokens(g) {
   const where = g.players.map(p => hop && hop.who === p.i ? hop.at : p.pos);
@@ -87,10 +87,10 @@ function action(g) {
     return wrap(d.why === 'turn' ? `${turn}: draw a part` : WHY[d.why], `<div class="row"><span style="flex:1 1 200px">${t}</span><button class="chip" id="skip" data-a="skip">Skip this draw</button></div>`);
   }
   if (g.phase === 'keep') {
-    const { part, cards } = g.drawn, b = C.best(p), opt = (a, i) => { const parts = { ...p.parts, [part]: a }, n = C.PARTS.filter(k => parts[k] === a).length; return `<button class="${n > 1 ? 'hit' : ''}" id="keep-${i}" data-a="keep" data-v="${i}">${Art.pic(parts)}<b class="go">Attach ${low(AN[a].n)}</b><small>${stat(part, a)}</small><small><b>${n > 1 ? `Makes ${n} of 4 ${low(AN[a].n)}` : 'No match yet'}</b></small></button>`; };
+    const { part, cards } = g.drawn, b = C.best(p), opt = (a, i) => { const parts = { ...p.parts, [part]: a }, n = C.PARTS.filter(k => parts[k] === a).length; return `<button class="${n > 1 ? 'hit' : ''}" id="keep-${i}" data-a="keep" data-v="${i}">${Art.pic(parts)}<b class="go">Attach ${low(AN[a].n)}</b><small>${stat(part, a, '<br>')}</small><small><b>${n > 1 ? `Makes ${n} of 4 ${low(AN[a].n)}` : 'No match yet'}</b></small></button>`; };
     const an = a => (/^[aeiou]/i.test(AN[a].n) ? 'an ' : 'a ') + low(AN[a].n);
     const old = p.parts[part], on = C.PARTS.filter(k => p.parts[k] === old).length;
-    return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<div class="pick">${cards.map((a, i) => a === old || cards.indexOf(a) < i ? '' : opt(a, i)).join('')}<button id="toss" data-a="keep" data-v="no">${Art.pic(p.parts)}<b class="go">${cards.every(a => a === old) ? "Same as yours, carry on" : "Stay as you are"}</b><small>${AN[old].n}: ${stat(part, old)}</small><small><b>${on > 1 ? `Keeps ${on} of 4 ${low(AN[old].n)}` : 'No match'}</b></small></button></div>`);
+    return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<div class="pick">${cards.map((a, i) => a === old || cards.indexOf(a) < i ? '' : opt(a, i)).join('')}<button id="toss" data-a="keep" data-v="no">${Art.pic(p.parts)}<b class="go">${cards.every(a => a === old) ? "Same as yours, carry on" : "Stay as you are"}</b><small>${stat(part, old, '<br>')}</small><small><b>${on > 1 ? `Keeps ${on} of 4 ${low(AN[old].n)}` : 'No match'}</b></small></button></div>`);
   }
   if (g.phase === 'roll') { const hurt = p.limp + (p.poison ? C.RULES.poison : 0); return wrap('Roll and run', `<p class="mute">Two dice ${signed(C.speed(p))} from your body and limbs${hurt ? `, −${hurt} because you are ${[p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(' and ')}` : ''}.</p><div class="row"><button class="btn" id="roll" data-a="roll">Roll the dice</button></div>`); }
   if (g.phase === 'move') return g.moved
@@ -100,12 +100,12 @@ function action(g) {
 }
 function mat(g, p) {
   const b = C.best(p), h = C.head(p), sk = [...C.skills(p)], ab = C.ABILITY[h.ab];
-  return `<section class="paper mat"><div>${Art.pic(p.parts)}</div><div><h2>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match yet'}</h2><ul class="facts"><li><b>${steps(C.speed(p))}</b> on every roll</li><li><b>${sk.length ? sk.map(s => C.SKILL[s]).join(', ') : 'No terrain skills'}</b></li><li><b>${ab.n}.</b> ${ab.t}</li><li><b>${h.eats.map(e => e[0].toUpperCase() + e.slice(1)).join(' and ')}</b> gives ${C.boost(p)} more steps</li></ul></div>
+  return `<section class="paper mat"><div>${Art.pic(p.parts)}</div><div><h2>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match yet'}</h2><ul class="facts"><li><b>${steps(C.speed(p))}</b> on every roll</li><li><b>${sk.length ? sk.map(s => C.SKILL[s]).join(', ') : 'No terrain skills'}</b></li><li><b>${ab.n}.</b> ${ab.s || ab.t}</li><li><b>${h.eats.map(e => e[0].toUpperCase() + e.slice(1)).join(' and ')}</b> gives ${C.boost(p)} more steps</li></ul></div>
 <div class="cards">${C.PARTS.map(k => card(k, p.parts[k], b.n > 1 && p.parts[k] === b.a)).join('')}</div></section>`;
 }
 function racers(g) {
   return `<section class="paper"><h3 style="margin-bottom:6px">Racers, round ${g.round}</h3><div class="who">${g.players.map(p => {
-    const b = C.best(p), st = [`${p.laps} lap${p.laps === 1 ? '' : 's'}`, p.limp && 'bitten', p.poison && `poisoned, ${p.poison} left`].filter(Boolean).join(', ');
+    const b = C.best(p), st = [`${p.laps} lap${p.laps === 1 ? '' : 's'}`, p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(', ');
     return `<div class="pl ${p.i === g.turn ? 'on' : ''}">${Art.pic(p.parts)}<div><b><i style="background:${COLOR[p.i]}"></i>${p.name}</b><small>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match'}</small><small class="mute">${st}</small></div><div class="sw">${C.PARTS.map(k => `<span style="--c:${skin(p.parts[k])}" title="${AN[p.parts[k]].n} ${low(PN[k])}">${Art.icon(k).replace(/#e0304e/g, '#2b2340').replace(/#2b234033/g, '#ffffff88')}</span>`).join('')}</div></div>`;
   }).join('')}</div></section>`;
 }
