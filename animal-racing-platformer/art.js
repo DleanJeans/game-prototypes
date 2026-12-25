@@ -116,7 +116,7 @@ function limb(id, front, hx, hy, fx, fy, k, far, z, lift, ang) {
   const L = Math.max(d * .56, (id === 'frog' && !front ? 27 : 17) * z), h = Math.sqrt(Math.max(0, L * L - d * d / 4)), kx = hx + dx / 2 + bend * h * dy / d, ky = hy + dy / 2 - bend * h * dx / d;
   if (id === 'elephant') { tube([[hx, hy], [hx + dx * .5, hy + dy * .5], [fx, fy - w * .45]], w, col); c.fillStyle = k.belly; for (const q of [-.35, 0, .35]) oval(fx + q * w, fy - 1.5, 2.6 * z, 2.2 * z, 0, k.belly, 1.4); return; }
   if (id !== 'eagle' || front) oval(hx, hy, w * (front ? .85 : 1.1), w * 1.1, 0, col, 3);
-  tube([[hx, hy], [kx, ky], [fx, fy - 3 * z]], w, col); if (id !== 'eagle' || front) oval(hx, hy, w * (front ? .72 : .95), w * .95, 0, col, 0);
+  tube([[hx, hy], [kx, ky], [fx, fy - Math.max(3 * z, w * .5 + 2)]], w, col); if (id !== 'eagle' || front) oval(hx, hy, w * (front ? .72 : .95), w * .95, 0, col, 0);
   c.save(); c.translate(fx, fy); c.rotate(ang + lift * .5); c.scale(z, z);
   if (id === 'cheetah') { oval(3, -4, 8, 5, 0, col, 2.6); c.strokeStyle = INK; c.lineWidth = 1.6; path(() => { c.moveTo(4, -1); c.lineTo(5, -5); c.moveTo(8, -1); c.lineTo(8, -4); }); c.stroke(); }
   if (id === 'goat') poly([[-5, -8], [5, -8], [9, 0], [-5, 0]], '#4b3a34', 2.4);

@@ -1,6 +1,6 @@
 # Patchwork Derby (platformer)
 
-Prototype of the first direction for the animal racing idea: a physics-based, side-scrolling platformer race where your body parts change as you run. Every race starts you as a random animal stitched from eight species. Floating parts along the course swap in the moment you touch them, and first to the end of the course wins.
+Prototype of the first direction for the animal racing idea: a physics-based, side-scrolling platformer race where your body parts change as you run. Every race starts you as a random animal stitched from four different species out of eight. Floating parts along the course swap in the moment you touch them, and first to the end of the course wins.
 
 Open `index.html` in a browser. There is no build step.
 

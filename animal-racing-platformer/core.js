@@ -71,7 +71,8 @@ function specOf(b) {
   const fly = f.fly ? (f.fly + h.fly) / Math.sqrt(B.m) * (B.glide ? 1.1 : 1) : 0;
   return { b, B, f, h, H, on, m: B.m, hx: B.hx, r: B.r, jump: (f.jump * .35 + h.jump * .65) * B.jump, swim: (f.swim * .55 + h.swim * .45) * (B.swim || 1), fly, climb: (f.on.rock + h.on.rock) / 2, tilt: Math.atan2(h.len - f.len, 2 * B.hx) };
 }
-const randomBuild = s => Object.fromEntries(SLOTS.map(k => [k, pick(s, ANIMALS)]));
+// A starting animal: four parts from four different animals
+function randomBuild(s) { const left = [...ANIMALS]; return Object.fromEntries(SLOTS.map(k => [k, left.splice(Math.floor(rnd(s) * left.length), 1)[0]])); }
 
 /* ---------- courses, built from chunks ---------- */
 // Rule of thumb for every chunk: stay on the ground for the plain route, jump to take the high one.
