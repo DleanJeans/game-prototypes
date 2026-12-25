@@ -110,8 +110,7 @@ function begin(s) { Object.assign(s, { draws: [{ part: null, why: 'turn' }], dra
 /* ---------- drawing cards ---------- */
 const top = (s, k) => s.up[k][s.up[k].length - 1];
 const may = (s, k) => s.phase === 'draw' && (!s.draws[0].part || s.draws[0].part === k);
-// Face-up cards are the prize for racing: only finishing a lap lets you take one.
-const mayUp = (s, k) => may(s, k) && s.draws[0].why === 'lap' && !!top(s, k);
+const mayUp = (s, k) => may(s, k) && !!top(s, k); // any draw can take the top card of the discard pile
 function blind(s, k) {
   if (!s.deck[k].length) { const t = s.up[k].pop(); s.deck[k] = shuffle(s, s.up[k]); s.up[k] = t ? [t] : []; note(s, `reshuffled the ${PART_NAME[k].toLowerCase()} pile`); }
   return s.deck[k].pop();

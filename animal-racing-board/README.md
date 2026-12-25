@@ -6,13 +6,13 @@ One to four players, any seat can be a human or a bot. Your animal is four cards
 
 ## A turn
 
-1. Draw from one of the four piles. Take the part or keep yours.
+1. Draw from one of the four piles, face-down or face-up. Take the part or keep yours.
 2. Roll one die, add your speed, and move exactly that far. You only choose the way at a fork.
 3. Take what the space gives: food for more steps, or another draw.
 
 There are two of every card: 12 animals, 4 parts each, 96 cards. One racer holding a part can't lock the others out of it.
 
-Finishing a lap gives a bonus draw, and only that draw can take a face-up card.
+Any draw can take the top card of the face-up discard pile instead of a face-down one. Finishing a lap gives a bonus draw.
 
 ## What each part does
 
