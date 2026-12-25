@@ -31,6 +31,11 @@ function tape(s, ui) {
   const T = C.TIERS.map(t => t[0]);
   return `<section class="paper rt sheet"><div class="hd"><h2>Tonight's results</h2><span class="mute">${day ? 'A hit returns your stake × the prize. Dashed numbers are predictions.' : busy(s, ui) ? 'The draw is running.' : 'All results are in.'}</span></div><div class="tr3">${T.slice(5).map(row).join('')}</div>${T.slice(0, 5).reverse().map(row).join('')}</section>`;
 }
+const totTxt = s => { const l = room(s); return l ? `You can still stake <b>${money(l)}</b>. There is no limit.` : 'You are all in.'; };
+const retTxt = (s, b) => { const q = C.rigOdds(s, b.n); return (b.amt >= 1e4 ? `<b>${money(b.amt)}</b> bet, ` : '') + (q.n ? `<b>${pct(q.p)}</b> chance, ${q.n > 1 ? 'up to' : 'returns'} <b class="${q.x > 1 ? 'pos' : 'neg'}">${money(Math.round(b.amt * q.x))}</b> (${xf(q.x)})` : 'no prediction, a pure gamble'); };
+// Typed stakes are in thousands unless they end in m, b or t
+const parse = t => { const m = /^([\d.]+)(k|m|b|t)?$/.exec(t.toLowerCase().replace(/[,\s₫]/g, '')), v = m ? m[1] * { k: 1, m: 1e3, b: 1e6, t: 1e9 }[m[2] || 'k'] : NaN; return v >= 1 ? v : null; };
+const editStake = n => { const e = document.getElementById('stk' + n); if (e) { e.focus({ preventScroll: true }); e.select(); } };
 function betPanel(s, ui) {
   if (s.phase === 'result') {
     const go = busy(s, ui), up = shown(s, ui), l = s.last, got = l.win + l.back;
@@ -39,10 +44,10 @@ ${l.rows.map(b => { const { h, x } = C.rigHits(s, b.n, up); return `<div class="
 ${go ? '' : `${l.back ? `<div class="fx">Sore loser: ${money(l.back)} of losing stakes came back.</div>` : ''}${l.st ? '' : '<p>You gain two favours.</p>'}${s.quiet && !s.over ? '<div class="fx">You talked too much. The bot is shut down tomorrow.</div>' : ''}
 ${!s.over && s.day === 7 ? `<div class="fx">Week ${s.week} rent met. Your cash goes back to ${money(R.stake)}. Next rent: ${money(R.targets[s.week])}.</div>` : ''}`}</section>`;
   }
-  const left = room(s), chip = (n, f, t) => `<button class="chip" id="f${f}-${n}" data-a="frac" data-v="${n}:${f}" aria-label="Bet ${t} of your cash on ${p2(n)}">${t}</button>`;
-  return `<section class="paper betp"><h2>Your bets</h2><p class="tot">${left ? `You can still stake <b>${money(left)}</b>. There is no limit.` : 'You are all in.'}</p>
+  const left = room(s);
+  return `<section class="paper betp"><h2>Your bets</h2><p class="tot" id="tot">${totTxt(s)}</p>
 ${s.mul > 1 ? `<div class="fx">Every hit pays ${xf(s.mul)} of normal tonight.</div>` : ''}${s.sore ? '<div class="fx">Sore loser: half of a losing stake comes back.</div>' : ''}
-${s.bets.map(b => { const n = b.n, q = C.rigOdds(s, n); return `<div class="b"><div class="num">${p2(n)}</div><div><b class="d">${money(b.amt)}</b>${q.n ? `<b>${pct(q.p)}</b> chance, ${q.n > 1 ? 'up to' : 'returns'} <b class="${q.x > 1 ? 'pos' : 'neg'}">${money(Math.round(b.amt * q.x))}</b> (${xf(q.x)})` : 'no prediction, a pure gamble'}<div class="bb">${chip(n, 25, '¼')}${chip(n, 50, '½')}${chip(n, 100, 'All in')}<button class="chip" id="r${n}" data-a="drop" data-v="${n}" aria-label="Remove the bet on ${p2(n)}">✕</button></div></div></div>`; }).join('')}
+${s.bets.map(b => { const n = b.n; return `<div class="b"><div class="num">${p2(n)}</div><div><form class="stk" data-a="stake" data-n="${n}"><input id="stk${n}" data-n="${n}" name="v" inputmode="decimal" autocomplete="off" value="${b.amt.toLocaleString('en-US')}" aria-label="Stake on ${p2(n)}, in thousands of dong"><b class="d">k₫</b><button type="button" class="chip" id="r${n}" data-a="drop" data-v="${n}" aria-label="Remove the bet on ${p2(n)}">✕</button></form><p id="ret${n}">${retTxt(s, b)}</p></div></div>`; }).join('')}${s.bets.length ? '<p class="mute tipk">Type any stake. 1.5m and 2b work too, and more than you have means all in.</p>' : ''}
 ${s.bets.length < R.bets ? `<form data-a="type"><label for="numin">${s.bets.length ? 'Another number' : 'Click a prediction, or type any number from 00 to 99'}</label><input id="numin" name="v" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button class="chip" ${left ? '' : 'disabled'}>Bet</button></form>` : ''}</section>`;
 }
 // The prediction bot. Soi cầu is what players call hunting for patterns in past results.
@@ -73,7 +78,7 @@ function coach(s, ui) {
   const w = (h, t) => `<div class="coach" role="note"><b>${h}</b><span>${t}</span></div>`;
   if (s.day === 1 && !s.p.length) return w('First night', s.bets.length ? 'Run the draw when you are ready. The bot will learn from the results.' : 'The bot has nothing to learn from yet. Bet a little on a dream number, or sit out for two favours and let it watch.');
   const n = s.bets.length ? 4 : ui.sel != null ? 2 : s.hand.length < R.hand ? 3 : 1;
-  return w(`Step ${n} of 4`, ['', 'The dashed numbers are the bot\'s predictions, with the chance each is right. Click a card below; its picture shows what it changes.', `You picked ${ui.sel != null ? K[s.hand[ui.sel]].n : ''}. Now click a glowing prediction to play it there. Undo takes it back.`, 'Build on one number, then click it to bet. Copies of a prediction are right or wrong together.', 'Your bet shows its chance and what it returns. If the bot is wrong the stake is gone, so going all in every night rarely lasts.'][n]);
+  return w(`Step ${n} of 4`, ['', 'The dashed numbers are the bot\'s predictions, with the chance each is right. Click a card below; its picture shows what it changes.', `You picked ${ui.sel != null ? K[s.hand[ui.sel]].n : ''}. Now click a glowing prediction to play it there. Undo takes it back.`, 'Build on one number, then click it to bet. Copies of a prediction are right or wrong together.', 'Type your stake. The bet shows its chance and what it returns. If the bot is wrong the stake is gone, so going all in every night rarely lasts.'][n]);
 }
 const count = s => { const m = {}; s.deck.forEach(c => m[c] = (m[c] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 const deckBtn = (s, ui) => `<button class="chip" id="deck" data-a="deck" aria-expanded="${!!ui.deck}">${ui.deck ? 'Hide deck' : `Your deck, ${s.deck.length} cards`}</button>`;
@@ -105,8 +110,10 @@ function bet(s, ui, n) {
   if (s.phase !== 'day') return;
   const old = s.bets.find(b => b.n === n), left = room(s);
   if (!old && s.bets.length >= R.bets) return tell(ui, 'Three numbers is the most you can bet on.');
+  if (old) return editStake(n);
   if (!left) return tell(ui, 'You have nothing left to stake. Lower another bet first.');
-  C.rigBet(s, n, (old ? old.amt : 0) + Math.min(Math.max(1, Math.floor(s.cash / 4)), left)); ui.msg = ''; App.say(`Bet on ${p2(n)}`); App.update();
+  C.rigBet(s, n, Math.min(Math.max(1, Math.floor(s.cash / 4)), left)); ui.msg = ''; App.say(`Bet on ${p2(n)}`); App.update();
+  if (matchMedia('(hover:hover)').matches) editStake(n);
 }
 function finish(s, ui) {
   App.stop(); ui.hid = null; App.render();
@@ -131,7 +138,7 @@ const acts = {
   num(s, ui, v) { bet(s, ui, +v); },
   type(s, ui, v) { if (v === undefined) return; // the shell also sends plain clicks inside the form
     v = String(v).trim(); if (!/^\d{1,2}$/.test(v)) return tell(ui, 'Type a number from 00 to 99.'); bet(s, ui, +v); },
-  frac(s, ui, v) { const [n, f] = v.split(':').map(Number); C.rigBet(s, n, Math.max(1, Math.floor(s.cash * f / 100))); ui.msg = ''; App.update(); },
+  stake() { document.activeElement?.blur(); },
   guide(s, ui) { ui.guide = !ui.guide; App.render(); },
   drop(s, ui, v) { C.rigBet(s, +v, 0); ui.msg = ''; App.update(); },
   swap(s, ui, v) { ui.sel = null; ui.msg = ''; C.rigSwap(s, +v); App.update(); },
@@ -185,5 +192,13 @@ const aim = e => {
   const b = e.target.closest?.('.rig .sheet .s'), id = s.phase === 'day' && ui.sel != null ? s.hand[ui.sel] : null; if (!b || !id || SELF.includes(id)) return;
   (C.rigWhat(s, id, +b.dataset.v) || []).forEach(([j, v]) => { const t = document.getElementById('s' + j); t.classList.add('tgt'); t.insertAdjacentHTML('beforeend', `<u>${p2(v)}</u>`); });
 };
+// The stake counts as you type, without redrawing the page, so a click on Run the draw is never lost
+document.addEventListener('input', e => {
+  const n = e.target.dataset?.n, s = App.debug.S.rig; if (n == null || !e.target.matches('.rig .stk input') || s.phase !== 'day') return;
+  const v = parse(e.target.value), b = s.bets.find(b => b.n === +n); if (!b || !v) return;
+  C.rigBet(s, +n, v); document.getElementById('ret' + n).innerHTML = retTxt(s, b); document.getElementById('tot').innerHTML = totTxt(s);
+  const go = document.querySelector('.rig form[data-a="type"] button'); if (go) go.disabled = !room(s);
+});
+document.addEventListener('focusout', e => { const n = e.target.dataset?.n, b = n != null && e.target.matches('.rig .stk input') && App.debug.S.rig.bets.find(b => b.n === +n); if (b) e.target.value = b.amt.toLocaleString('en-US'); });
 document.addEventListener('mouseover', aim); document.addEventListener('focusin', aim);
 })();
