@@ -38,7 +38,7 @@ const ANIMALS = {
 const KINDS = Object.keys(ANIMALS);
 const ABILITY = {
   bite:   { n: 'Bite', s: `Slows close rivals by ${RULES.bite} steps`, t: `Rivals beside you lose ${RULES.bite} steps next turn` },
-  poison: { n: 'Poison', s: `Slows close rivals for ${RULES.poisonTurns} turns`, t: `Rivals beside you lose ${RULES.poison} steps for ${RULES.poisonTurns} turns` },
+  poison: { n: 'Poison', s: `Slows close rivals for ${RULES.poisonTurns} turns`, t: `Rivals beside you lose ${RULES.poison} step${RULES.poison === 1 ? "" : "s"} for ${RULES.poisonTurns} turns` },
   ram:    { n: 'Ram', s: `Knocks close rivals back ${RULES.ram}`, t: `Rivals beside you go back ${RULES.ram} spaces` },
   eye:    { n: 'Sharp eyes', s: 'Bonus draws show 2 cards', t: 'Bonus draws show 2 cards. Keep the one you want' },
   graze:  { n: 'Big appetite', t: `Food gives ${RULES.graze} more step` },
