@@ -193,6 +193,11 @@ const aim = e => {
   (C.rigWhat(s, id, +b.dataset.v) || []).forEach(([j, v]) => { const t = document.getElementById('s' + j); t.classList.add('tgt'); t.insertAdjacentHTML('beforeend', `<u>${p2(v)}</u>`); });
 };
 // The stake counts as you type, without redrawing the page, so a click on Run the draw is never lost
+// Letters never get into the number box, and only 0-9 , . k m b t into a stake
+document.addEventListener('input', e => {
+  const t = e.target, bad = t.id === 'numin' ? /\D/g : t.matches?.('.rig .stk input') ? /[^\d.,kmbt]/gi : null;
+  if (bad && t.value.search(bad) >= 0) { const at = t.selectionStart, v = t.value; t.value = v.replace(bad, ''); const c = v.slice(0, at).replace(bad, '').length; t.setSelectionRange(c, c); }
+}, true);
 document.addEventListener('input', e => {
   const n = e.target.dataset?.n, s = App.debug.S.rig; if (n == null || !e.target.matches('.rig .stk input') || s.phase !== 'day') return;
   const v = parse(e.target.value), b = s.bets.find(b => b.n === +n); if (!b || !v) return;
