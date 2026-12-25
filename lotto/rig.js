@@ -47,8 +47,8 @@ ${!s.over && s.day === 7 ? `<div class="fx">Week ${s.week} rent met. Your cash g
   const left = room(s);
   return `<section class="paper betp"><h2>Your bets</h2><p class="tot" id="tot">${totTxt(s)}</p>
 ${s.mul > 1 ? `<div class="fx">Every hit pays ${xf(s.mul)} of normal tonight.</div>` : ''}${s.sore ? '<div class="fx">Sore loser: half of a losing stake comes back.</div>' : ''}
-${s.bets.map(b => { const n = b.n; return `<div class="b"><div class="num">${p2(n)}</div><div><form class="stk" data-a="stake" data-n="${n}"><input id="stk${n}" data-n="${n}" name="v" inputmode="decimal" autocomplete="off" value="${b.amt.toLocaleString('en-US')}" aria-label="Stake on ${p2(n)}, in thousands of dong"><b class="d">k₫</b><button type="button" class="chip" id="r${n}" data-a="drop" data-v="${n}" aria-label="Remove the bet on ${p2(n)}">✕</button></form><p id="ret${n}">${retTxt(s, b)}</p></div></div>`; }).join('')}${s.bets.length ? '<p class="mute tipk">Type any stake. 1.5m and 2b work too, and more than you have means all in.</p>' : ''}
-${s.bets.length < R.bets ? `<form data-a="type"><label for="numin">${s.bets.length ? 'Another number' : 'Click a prediction, or type any number from 00 to 99'}</label><input id="numin" name="v" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button class="chip" ${left ? '' : 'disabled'}>Bet</button></form>` : ''}</section>`;
+${s.bets.map(b => { const n = b.n; return `<div class="b"><div class="num">${p2(n)}</div><div><form class="stk" data-a="stake" data-n="${n}"><input id="stk${n}" data-n="${n}" name="v" inputmode="decimal" autocomplete="off" value="${b.amt.toLocaleString('en-US')}" aria-label="Stake on ${p2(n)}, in thousands of dong"><b class="d">k₫</b><button type="button" class="chip" id="r${n}" data-a="drop" data-v="${n}" aria-label="Remove the bet on ${p2(n)}">✕</button></form><div class="bb fr">${[[25, '¼', 'a quarter'], [50, '½', 'half'], [100, 'All in', 'all']].map(([f, t, w]) => `<button class="chip" id="f${f}-${n}" data-a="frac" data-v="${n}:${f}" aria-label="Bet ${w} of your cash on ${p2(n)}">${t}</button>`).join('')}</div><p id="ret${n}">${retTxt(s, b)}</p></div></div>`; }).join('')}${s.bets.length ? '<p class="mute tipk">Type any stake. 1.5m and 2b work too, and more than you have means all in.</p>' : ''}
+${s.bets.length < R.bets ? `<form data-a="type"><label for="numin">${s.bets.length ? 'Another number' : 'Click a prediction, or type any number from 00 to 99'}</label><input id="numin" name="v" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button class="chip" ${left ? '' : 'disabled'}>Bet</button></form><button class="chip wide" id="pick" data-a="pick" ${left ? '' : 'disabled'}>Pick from 00 to 99</button>` : ''}</section>`;
 }
 // The prediction bot. Soi cầu is what players call hunting for patterns in past results.
 function botPanel(s, ui) {
@@ -120,7 +120,41 @@ function finish(s, ui) {
   App.say(s.over ? (s.over === 'win' ? 'You made it.' : 'The run is over.') : `You won ${money(s.last.win)}.`);
   if (innerWidth <= 1240) intoView(s.over ? '.rig .end' : '.rig .betp');
 }
+// The number picker: all 100 numbers with how often each fell. It lives outside #main, so redrawing the page leaves it alone.
+const PK = { span: 'all', n: null }, SPAN = { last: 'Last night', week: 'This week', all: 'All nights' };
+const pastOf = s => PK.span === 'last' ? s.hist.slice(-1) : PK.span === 'week' ? s.hist.filter(h => h.w === s.week) : s.hist;
+function readings(s, n) { // which dream or last-special readings give this number
+  const o = []; C.READ.forEach(r => { if (r.f(C.dreamNum(s)) === n) o.push(`the dream, ${r.name.toLowerCase()}`); if (s.hist.length && r.f(s.prev) === n) o.push(`last special, ${r.name.toLowerCase()}`); }); return o;
+}
+function pickInfo(s, past) {
+  const n = PK.n; if (n == null) return s.hist.length ? 'Choose a number to see when it fell.' : 'No past draws yet. Results collect here from tomorrow.';
+  const days = s.hist.map(h => ({ h, c: h.res.filter(v => v === n).length })).filter(x => x.c), q = C.rigOdds(s, n), rd = readings(s, n), l = days[days.length - 1];
+  return [days.length ? `Fell on ${days.length} of ${s.hist.length} night${s.hist.length === 1 ? '' : 's'}, last on day ${l.h.d}${l.h.w === s.week ? '' : ` of week ${l.h.w}`}${l.h.res[l.h.res.length - 1] === n ? ' as the special' : ''}.` : `Has not fallen in ${s.hist.length} night${s.hist.length === 1 ? '' : 's'}.`, q.n ? `The bot gives it <b>${pct(q.p)}</b> tonight, paying ${xf(q.x)}.` : 'The bot does not predict it tonight.', rd.length ? `It is ${rd.join(' and ')}.` : ''].join(' ');
+}
+function drawPick(s) {
+  const d = document.getElementById('pickd'), past = pastOf(s), cnt = Array(100).fill(0); past.forEach(h => h.res.forEach(v => cnt[v]++));
+  const max = Math.max(1, ...cnt), foc = document.activeElement?.id, on = PK.n != null && s.bets.some(b => b.n === PK.n), full = s.bets.length >= R.bets;
+  d.innerHTML = `<div class="hd"><h2>Pick a number</h2><button class="chip" id="pkx" data-a="pickx">Close</button></div>
+<div class="bb">${Object.entries(SPAN).map(([k, t]) => `<button class="chip ${PK.span === k ? 'on' : ''}" id="sp-${k}" data-a="picks" data-v="${k}" aria-pressed="${PK.span === k}">${t}</button>`).join('')}</div>
+<div class="pg">${cnt.map((c, n) => { const q = C.rigOdds(s, n), r = readings(s, n).length; return `<button id="k${n}" data-a="pickn" data-v="${n}" tabindex="${n === (PK.n ?? 0) ? 0 : -1}" class="${c ? 'f' : ''} ${q.n ? 'q' : ''} ${PK.n === n ? 'on' : ''} ${s.bets.some(b => b.n === n) ? 'bt' : ''}" ${c ? `style="--h:${Math.round(25 + 75 * c / max)}%"` : ''} aria-pressed="${PK.n === n}" aria-label="${p2(n)}, fell ${c} time${c === 1 ? '' : 's'}${q.n ? `, bot ${pct(q.p)}` : ''}${r ? ', dream reading' : ''}"><b>${p2(n)}</b><small>${q.n ? pct(q.p) : c ? '×' + c : ''}</small>${r ? '<i></i>' : ''}</button>`; }).join('')}</div>
+<p class="key"><span><u class="f"></u>Fell before, brighter means more often</span><span><u class="q"></u>Bot prediction tonight</span><span><u class="r"></u>Dream or last special reading</span></p>
+<div class="pf"><p>${PK.n == null ? '' : `<b class="num">${p2(PK.n)}</b>`}<span>${pickInfo(s, past)}</span></p><button class="btn" id="pkb" data-a="pickb" ${PK.n == null || on || full || !room(s) ? 'disabled' : ''}>${on ? 'Already bet' : PK.n == null ? 'Bet' : `Bet on ${p2(PK.n)}`}</button></div>`;
+  if (foc) document.getElementById(foc)?.focus({ preventScroll: true });
+}
+const closePick = () => document.getElementById('pickd')?.remove();
+function openPick(s) {
+  closePick(); PK.n = null; const d = document.createElement('dialog'); d.id = 'pickd'; d.className = 'rig'; d.setAttribute('aria-label', 'Pick a number'); document.body.append(d); drawPick(s); d.showModal(); d.querySelector('.pg button').focus();
+  d.addEventListener('close', () => { d.remove(); document.getElementById('pick')?.focus({ preventScroll: true }); });
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  d.addEventListener('keydown', e => { const b = e.target.closest('.pg button'); if (!b) return; const n = +b.dataset.v, m = { ArrowLeft: n - 1, ArrowRight: n + 1, ArrowUp: n - 10, ArrowDown: n + 10 }[e.key]; if (m == null) return; e.preventDefault(); if (m >= 0 && m < 100) document.getElementById('k' + m).focus(); });
+}
+addEventListener('hashchange', closePick);
 const acts = {
+  pick(s) { if (s.phase === 'day') openPick(s); },
+  pickx() { document.getElementById('pickd').close(); },
+  picks(s, ui, v) { PK.span = v; drawPick(s); },
+  pickn(s, ui, v) { PK.n = PK.n === +v ? null : +v; drawPick(s); },
+  pickb(s, ui) { const n = PK.n; closePick(); bet(s, ui, n); },
   card(s, ui, v) {
     v = +v; const id = s.hand[v]; if (s.phase !== 'day' || !id) return; ui.msg = '';
     if (ui.sel === v) { ui.sel = null; return App.render(); }
@@ -138,6 +172,7 @@ const acts = {
   num(s, ui, v) { bet(s, ui, +v); },
   type(s, ui, v) { if (v === undefined) return; // the shell also sends plain clicks inside the form
     v = String(v).trim(); if (!/^\d{1,2}$/.test(v)) return tell(ui, 'Type a number from 00 to 99.'); bet(s, ui, +v); },
+  frac(s, ui, v) { const [n, f] = v.split(':').map(Number); C.rigBet(s, n, Math.max(1, Math.floor(s.cash * f / 100))); ui.msg = ''; App.update(); },
   stake() { document.activeElement?.blur(); },
   guide(s, ui) { ui.guide = !ui.guide; App.render(); },
   drop(s, ui, v) { C.rigBet(s, +v, 0); ui.msg = ''; App.update(); },
