@@ -29,6 +29,7 @@ button:disabled{cursor:default}
 /* While you draw, everything on the board but the cards you can take goes dark */
 .dim{opacity:.74;pointer-events:none;animation:dusk .25s ease-out}@keyframes dusk{from{opacity:0}}
 .choose:hover .face{filter:brightness(1.08)}.choose:active{transform:translateY(6px)}#board .choose:focus-visible .face{stroke:#ffd34d;stroke-width:10}
+.loot{cursor:pointer}.loot:hover .edge{stroke:#e0304e;stroke-width:14}#board .loot:focus-visible .edge{stroke:#e0304e;stroke-width:14}
 .dim.still{animation:none}.flip{transform-box:fill-box;transform-origin:center;animation:flip .32s ease-out}@keyframes flip{from{transform:scale(.05,.8)}60%{transform:scale(1.06)}}
 .side{display:grid;gap:14px}
 .act{border-top:10px solid var(--pc)}

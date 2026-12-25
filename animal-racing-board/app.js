@@ -80,8 +80,17 @@ function drawnCards(g) {
 <g class="choose" id="${id}" data-a="keep" data-v="${v}" role="button" tabindex="0" aria-label="${act} ${low(AN[c].n)} ${low(PN[part])}"><rect x="${x}" y="${by + 9}" width="${w}" height="112" rx="26" fill="${mine ? '#8f88a3' : '#97162d'}"/><rect class="face" x="${x}" y="${by}" width="${w}" height="112" rx="26" fill="${mine ? '#fff' : '#e0304e'}"/><text x="${m}" y="${by + 73}" text-anchor="middle" font-size="50" fill="${mine ? '#2b2340' : '#fff'}">${act}</text></g>`;
   }).join('');
 }
+// A thief's choice: each close rival's cards above your own, so every swap reads straight down
+function stealCards(g) {
+  const p = C.me(g), rows = [...g.steal.map(i => g.players[i]), p], s = { 2: 1, 3: .74, 4: .55 }[rows.length], w = 250 * s, h = 340 * s, gap = 24, x0 = (BOX - 4 * w - 3 * gap) / 2, step = h + 62, y0 = (BOX - rows.length * step - 112) / 2 + 36;
+  return rows.map((q, j) => `<text x="${BOX / 2}" y="${y0 + j * step - 14}" text-anchor="middle" font-size="32" fill="#fff">${q === p ? 'Yours' : `${q.name === 'You' ? 'Your' : q.name + "'s"} parts`}</text>${SHOW.map((k, i) => {
+    const x = x0 + i * (w + gap), y = y0 + j * step, a = q.parts[k], c = bigCard(k, a, x, y, s); if (q === p) return c;
+    const n = C.PARTS.filter(o => o === k || p.parts[o] === a).length, t = `Take ${low(AN[a].n)} ${low(PN[k])} and give your ${low(AN[p.parts[k]].n)} ${low(PN[k])}`;
+    return `<g class="loot" id="st-${q.i}-${k}" data-a="steal" data-v="${q.i} ${k}" role="button" tabindex="0" aria-label="${t}"><title>${t}</title>${c}<rect class="edge" x="${x}" y="${y}" width="${w}" height="${h}" rx="${24 * s}" fill="none" stroke="${n > 1 ? '#ffd34d' : '#fff'}" stroke-width="9"/>${n > 1 ? `<g transform="translate(${x + w / 2} ${y + 12}) scale(.8)"><rect x="-58" y="-21" width="116" height="42" rx="21" fill="#ffd34d" stroke="#2b2340" stroke-width="4"/><text y="9" text-anchor="middle" font-size="26" fill="#2b2340">${n} of 4</text></g>` : ''}</g>`;
+  }).join('')}`).join('') + `<g class="choose" id="nosteal" data-a="steal" data-v="no" role="button" tabindex="0">${[['#8f88a3', 8, ''], ['#fff', 0, 'face']].map(([f, dy, cl]) => `<rect class="${cl}" x="${BOX / 2 - 230}" y="${y0 + rows.length * step - 38 + dy}" width="460" height="92" rx="26" fill="${f}"/>`).join('')}<text x="${BOX / 2}" y="${y0 + rows.length * step + 22}" text-anchor="middle" font-size="42" fill="#2b2340">Don't steal</text></g>`;
+}
 function boardSvg(g) {
-  const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', choosing = human && g.phase === 'keep', r = human && g.phase === 'move' ? C.reach(g) : {};
+  const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', robbing = human && g.phase === 'steal', choosing = robbing || human && g.phase === 'keep', r = human && g.phase === 'move' ? C.reach(g) : {};
   const spots = Object.keys(C.N).map(n => {
     const [x, y] = px(n), m = C.N[n], [f, e] = GROUND[m.t], on = r[n], eat = on && !g.ate && C.food(C.me(g), n);
     return `<g ${on ? `data-a="move" data-v="${n}" role="button" tabindex="0" id="sp-${n}"` : ''} aria-label="${label(n)}"><title>${label(n)}</title><rect x="${x - 57}" y="${y - 57}" width="114" height="114" rx="${isNaN(n) ? 50 : 20}" fill="${m.k === 'start' ? '#fff' : m.k === 'lab' ? '#e3d2f7' : f}" stroke="${m.k === 'start' ? '#2b2340' : m.k === 'lab' ? '#8b4fd0' : e}" stroke-width="5"/>${ground(m.t, x, y)}${mark(m.k, x, y)}${on ? `<rect class="ring" x="${x - 54}" y="${y - 54}" width="108" height="108" rx="${isNaN(n) ? 48 : 18}" fill="#fff2" stroke="${eat ? '#ff7a1a' : '#e0304e'}" stroke-width="9"/>` : ''}</g>`;
@@ -91,7 +100,7 @@ function boardSvg(g) {
     return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><title>${g.deck[k].length} left in the ${low(PN[k])} pile. When it is empty, the next draw shuffles the face-up cards back in, except the top one.</title><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
 <g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><title>${g.up[k].length} face-up ${low(PN[k])} card${g.up[k].length === 1 ? '' : 's'}</title><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>${count(x + 56, 394, g.deck[k].length, true)}${count(x + 56, 534, g.up[k].length)}</g>`;
   }).join('')}</g>`;
-  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}${choosing ? '' : '<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>'}${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit || choosing ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}${g.phase === 'keep' && !busy ? `${human ? `<rect class="dim still" width="${BOX}" height="${BOX}" fill="#17122b"/>` : ''}${drawnCards(g)}` : ''}</svg>`;
+  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}${choosing ? '' : '<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>'}${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit || choosing ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}${g.phase === 'keep' && !busy ? `${human ? `<rect class="dim still" width="${BOX}" height="${BOX}" fill="#17122b"/>` : ''}${drawnCards(g)}` : ''}${robbing ? `<rect class="dim still" width="${BOX}" height="${BOX}" fill="#17122b"/>${stealCards(g)}` : ''}</svg>`;
 }
 // Animals are drawn facing right. This is -1 where the track runs left. Going straight up or down keeps the last facing:
 // the left side is reached running left, the right side running right.
@@ -120,6 +129,7 @@ function action(g) {
     const { part, cards } = g.drawn, an = a => (/^[aeiou]/i.test(AN[a].n) ? 'an ' : 'a ') + low(AN[a].n);
     return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<p style="margin-top:8px">Take ${cards.length > 1 ? 'one' : 'it'}, or keep yours.</p>`);
   }
+  if (g.phase === 'steal') return wrap('Steal a part?', `<p style="margin-top:8px">Tap a rival's card to swap it for yours, or leave them alone.</p>`);
   if (g.phase === 'roll') { const hurt = p.limp + (p.poison ? C.RULES.poison : 0); return wrap('Roll and run', `<p class="mute">One die ${signed(C.speed(p))} from your body and limbs${hurt ? `, −${hurt} because you are ${[p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(' and ')}` : ''}.</p><div class="row"><button class="btn" id="roll" data-a="roll">Roll the die</button></div>`); }
   if (g.phase === 'move') {
     const r = Object.entries(C.reach(g)), fork = r.length > 1, title = g.moved ? `Yum. ${g.steps} more steps` : `${g.steps} step${g.steps === 1 ? '' : 's'}`;
@@ -150,7 +160,7 @@ function help(line) {
 <li>Every lap gives a bonus draw, and only that one can take a face-up card.</li>
 <li>Water and rock cost ${C.RULES.rough} steps to enter, or 1 if you can swim or climb. Without enough steps left, you stop in front of it. The canyon needs wings or a jump.</li>
 <li>Food your head can eat gives more steps at once, one time per turn.</li>
-<li>Biting, poisonous and ramming heads hit rivals on your space or one space away when you stop. Large bodies shrug it off.</li></ul>
+<li>Biting, poisonous and ramming heads hit rivals on your space or one space away when you stop. A monkey head can swap a part with one of them instead. None of this works on large bodies or rabbit heads.</li></ul>
 <div class="scroll"><table><tr><th>Animal</th>${SHOW.map(k => `<th>${PN[k]}</th>`).join('')}</tr>${C.KINDS.map(a => `<tr><td><b>${AN[a].n}</b></td>${SHOW.map(k => `<td>${stat(k, a)}</td>`).join('')}</tr>`).join('')}</table></div>
 <p style="margin-top:10px"><b>Heads:</b> ${Object.values(C.ABILITY).map(a => `${a.n}: ${low(a.t[0]) + a.t.slice(1)}`).join('. ')}.</p></details>`;
 }
@@ -232,6 +242,7 @@ const act = {
 };
 const play = { // only on a human turn
   deck: (g, v) => C.take(g, v, 'deck'), up: (g, v) => C.take(g, v, 'up'), skip: g => C.skip(g), keep: (g, v) => C.keep(g, v === 'no' ? null : +v), roll: g => C.roll(g),
+  steal: (g, v) => { const [i, k] = v.split(' '); return v === 'no' ? C.rob(g, null) : C.rob(g, +i, k); },
 };
 function press(b) {
   const { a, v } = b.dataset, g = S.g; if (act[a]) return act[a](v);
@@ -241,7 +252,7 @@ function press(b) {
 }
 function boot() {
   const start = d => {
-    S = { ...S, ...load(), ...(d?.S || {}) }; if (S.g && S.g.v !== 4) S.g = null; /* races saved under older rules */ flow();
+    S = { ...S, ...load(), ...(d?.S || {}) }; if (S.g && S.g.v !== 5) S.g = null; /* races saved under older rules */ flow();
     tips();
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) press(b); });
     document.addEventListener('keydown', e => { const b = e.target.closest?.('g[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(b); } });

@@ -10,13 +10,13 @@ One to four players, any seat can be a human or a bot. Your animal is four cards
 2. Roll one die, add your speed, and move exactly that far. You only choose the way at a fork.
 3. Take what the space gives: food for more steps, or another draw.
 
-There are two of every card: 8 animals, 4 parts each, 64 cards. One racer holding a part can't lock the others out of it.
+There are two of every card: 12 animals, 4 parts each, 96 cards. One racer holding a part can't lock the others out of it.
 
 Finishing a lap gives a bonus draw, and only that draw can take a face-up card.
 
 ## What each part does
 
-- **Head**: which food gives you a speed boost, plus one ability (bite, poison, ram, trunk and so on).
+- **Head**: which food gives you a speed boost, plus one ability (bite, poison, ram, steal and so on).
 - **Body**: size and colour. The whole animal is drawn in the body's colours.
 - **Limbs**: speed, and whether you can swim, climb or cross gaps.
 

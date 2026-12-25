@@ -16,6 +16,7 @@ const RULES = {
   bite: 2,          // steps lost on the next turn
   poison: 1,        // steps lost per turn
   poisonTurns: 3,
+  steady: 2,        // the turtle head draws a card on a roll this low
   ram: 3,           // spaces pushed back
 };
 const PARTS = ['head', 'body', 'front', 'hind'];
@@ -34,6 +35,10 @@ const ANIMALS = {
   elephant: { n: 'Elephant', head: { eats: ['fruit'], ab: 'trunk' },          body: 'L', front: { n: 'Tree trunk legs', sp: 1, sk: ['swim'] },       hind: { n: 'Tree trunk legs', sp: 1, sk: ['swim'] } },
   frog:     { n: 'Frog',     head: { eats: ['fruit', 'meat'], ab: 'tongue' }, body: 'S', front: { n: 'Gliding hands', sp: 0, sk: ['swim', 'air'] },  hind: { n: 'Springy legs', sp: 1, sk: ['swim', 'air'] } },
   goat:     { n: 'Goat',     head: { eats: ['fruit'], ab: 'ram' },            body: 'M', front: { n: 'Hooves', sp: 1, sk: ['climb'] },               hind: { n: 'Hooves', sp: 1, sk: ['climb'] } },
+  shark:    { n: 'Shark',    head: { eats: ['meat'], ab: 'maul' },            body: 'M', front: { n: 'Fins', sp: 1, sk: ['swim'] },                  hind: { n: 'Tail fins', sp: 2, sk: ['swim'] } },
+  monkey:   { n: 'Monkey',   head: { eats: ['fruit'], ab: 'steal' },          body: 'M', front: { n: 'Swinging arms', sp: 0, sk: ['climb', 'air'] }, hind: { n: 'Grabby feet', sp: 1, sk: ['climb'] } },
+  turtle:   { n: 'Turtle',   head: { eats: ['fruit'], ab: 'steady' },         body: 'L', front: { n: 'Flippers', sp: 1, sk: ['swim'] },              hind: { n: 'Sturdy legs', sp: 1, sk: ['swim', 'climb'] } },
+  rabbit:   { n: 'Rabbit',   head: { eats: ['fruit'], ab: 'alert' },          body: 'S', front: { n: 'Quick paws', sp: 2, sk: [] },                  hind: { n: 'Leaping legs', sp: 2, sk: ['air'] } },
 };
 const KINDS = Object.keys(ANIMALS);
 const ABILITY = {
@@ -43,6 +48,10 @@ const ABILITY = {
   eye:    { n: 'Sharp eyes', s: 'Bonus draws show 2 cards', t: 'Bonus draws show 2 cards. Keep the one you want' },
   graze:  { n: 'Big appetite', t: `Food gives ${RULES.graze} more step` },
   trunk:  { n: 'Trunk', t: 'Reaches food one space away' },
+  maul:   { n: 'Shark bite', s: 'Bites twice as hard on water', t: `Rivals beside you lose ${RULES.bite} steps next turn, or ${RULES.bite * 2} if you stop on water` },
+  steal:  { n: 'Steal', s: 'Swaps a part with a close rival', t: 'When you stop beside a rival, you may swap one part with them' },
+  steady: { n: 'Slow and steady', s: `Rolling 1 to ${RULES.steady} gives a draw`, t: `Rolling 1 to ${RULES.steady} gives a bonus draw` },
+  alert:  { n: 'Big ears', s: 'Attacks miss you', t: 'Attacks and thieves miss you' },
   tongue: { n: 'Long tongue', t: 'Eats fruit and meat' },
 };
 
@@ -72,6 +81,8 @@ const size = p => ANIMALS[p.parts.body].body;
 const head = p => ANIMALS[p.parts.head].head;
 const speed = p => ANIMALS[p.parts.front].front.sp + ANIMALS[p.parts.hind].hind.sp + SIZE[size(p)].step;
 const skills = p => new Set([...ANIMALS[p.parts.front].front.sk, ...ANIMALS[p.parts.hind].hind.sk]);
+const ATTACKS = ['bite', 'maul', 'poison', 'ram', 'steal'];
+const safe = p => size(p) === 'L' || head(p).ab === 'alert'; // nobody can attack or rob them
 const NEED = { water: 'swim', rock: 'climb', gap: 'air' };
 // Steps to enter a space. Gaps are closed without wings or a jump.
 const cost = (sk, n) => N[n].t === 'grass' || sk.has(NEED[N[n].t]) ? 1 : N[n].t === 'gap' ? Infinity : RULES.rough;
@@ -84,7 +95,7 @@ function best(p) { // the animal this player is closest to
 /* ---------- setting up ---------- */
 // line: false = win the moment all four parts match. true = then you must also cross START as a whole animal.
 function create(seed, seats, line = false) {
-  const s = { v: 4, line, seed, r: seed | 0, round: 1, turn: 0, deck: {}, up: {}, log: [], over: null };
+  const s = { v: 5, line, seed, r: seed | 0, round: 1, turn: 0, deck: {}, up: {}, log: [], over: null };
   PARTS.forEach(k => { s.deck[k] = shuffle(s, KINDS.flatMap(a => Array(RULES.copies).fill(a))); });
   s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, pos: 0, laps: 0, limp: 0, poison: 0, parts: {} }));
   // Everyone starts as a complete mess: four parts from four different animals.
@@ -94,7 +105,7 @@ function create(seed, seats, line = false) {
 }
 const me = s => s.players[s.turn];
 const note = (s, t) => { s.log.push({ who: s.turn, t }); if (s.log.length > 40) s.log.shift(); };
-function begin(s) { Object.assign(s, { draws: [{ part: null, why: 'turn' }], drawn: null, moved: false, ate: false, hit: [], die: 0, steps: 0, phase: 'draw' }); }
+function begin(s) { Object.assign(s, { draws: [{ part: null, why: 'turn' }], drawn: null, moved: false, ate: false, hit: [], steal: null, stole: false, die: 0, steps: 0, phase: 'draw' }); }
 
 /* ---------- drawing cards ---------- */
 const top = (s, k) => s.up[k][s.up[k].length - 1];
@@ -126,7 +137,7 @@ function drew(s) {
   if (best(me(s)).n === 4 && !s.line) return win(s);
   s.draws.shift(); return go(s);
 }
-function win(s) { s.over = { who: s.turn, a: me(s).parts.head }; s.phase = 'over'; note(s, `is a whole ${ANIMALS[s.over.a].n.toLowerCase()} and wins`); return true; }
+function win(s, who = s.turn) { s.over = { who, a: s.players[who].parts.head }; s.phase = 'over'; s.log.push({ who, t: `is a whole ${ANIMALS[s.over.a].n.toLowerCase()} and wins` }); return true; }
 function go(s) { s.phase = s.draws.length ? 'draw' : s.moved ? 'done' : 'roll'; return true; }
 
 /* ---------- moving ---------- */
@@ -134,7 +145,9 @@ function roll(s) {
   if (s.phase !== 'roll') return false; const p = me(s);
   s.dice = Array.from({ length: RULES.dice }, () => 1 + ri(s, 6)); s.die = s.dice.reduce((a, b) => a + b, 0); const hurt = p.limp + (p.poison ? RULES.poison : 0);
   s.sum = { die: s.die, speed: speed(p), hurt }; s.steps = Math.max(1, s.die + s.sum.speed - hurt);
-  p.limp = 0; if (p.poison) p.poison--; s.phase = 'move'; return true;
+  p.limp = 0; if (p.poison) p.poison--; s.phase = 'move';
+  if (head(p).ab === 'steady' && s.die <= RULES.steady) { s.draws.push({ part: null, why: 'steady' }); note(s, `rolled ${s.die} and earned a draw`); }
+  return true;
 }
 // Where the roll takes this player: { id: { path } }. All steps are used, so there is one landing space, or one per route at a fork.
 function reach(s) {
@@ -154,19 +167,35 @@ function move(s, id) {
   if (r.path.some(n => same(n, 0))) { p.laps++; if (s.line && best(p).n === 4) return win(s); s.draws.push({ part: null, why: 'lap' }); note(s, 'finished a lap'); }
   const n = N[id]; if (PARTS.includes(n.k)) s.draws.push({ part: n.k, why: 'space' }); if (n.k === 'lab') s.draws.push({ part: null, why: 'lab' });
   attack(s);
-  if (!s.ate && food(p, id)) { s.ate = true; s.steps = boost(p); note(s, `ate ${food(p, id) === 'fruit' ? 'fruit' : 'meat'} for ${s.steps} more steps`); return true; }
-  return go(s);
+  s.again = !s.ate && !!food(p, id);
+  if (s.again) { s.ate = true; s.steps = boost(p); note(s, `ate ${food(p, id)} for ${s.steps} more steps`); }
+  if (head(p).ab === 'steal' && !s.stole) s.steal = near(s).filter(q => !safe(q)).map(q => q.i);
+  if (s.steal?.length) { s.phase = 'steal'; return true; }
+  return onward(s);
+}
+function onward(s) { s.steal = null; if (s.again) { s.phase = 'move'; return true; } return go(s); } // run on after food, or finish the turn
+// Rivals this player can reach from where they stopped. Nobody is touched on the starting line.
+const near = s => s.players.filter(q => q !== me(s) && beside(me(s).pos, q.pos) && (q.pos !== 0 || q.laps));
+// Swap part k with rival i, or pass null to leave them alone
+function rob(s, i, k) {
+  if (s.phase !== 'steal') return false; if (i == null) return onward(s);
+  if (!s.steal.includes(i) || !PARTS.includes(k)) return false;
+  const p = me(s), q = s.players[i], a = q.parts[k]; q.parts[k] = p.parts[k]; p.parts[k] = a; s.stole = true;
+  note(s, `stole ${ANIMALS[a].n.toLowerCase()} ${PART_NAME[k].toLowerCase()} from ${q.name}`);
+  if (!s.line) { if (best(p).n === 4) return win(s); if (best(q).n === 4) return win(s, i); }
+  return onward(s);
 }
 function food(p, id) {
   const h = head(p), near = h.ab === 'trunk' ? Object.keys(N).filter(n => beside(id, n)) : [id];
   const f = near.find(n => h.eats.includes(N[n].k)); return f == null ? null : N[f].k;
 }
 function attack(s) {
-  const p = me(s), ab = head(p).ab; if (!['bite', 'poison', 'ram'].includes(ab)) return;
-  s.players.forEach(q => {
-    if (q === p || s.hit.includes(q.i) || !beside(p.pos, q.pos) || (q.pos === 0 && !q.laps)) return; // nobody is hurt on the starting line
-    s.hit.push(q.i); if (size(q) === 'L') return note(s, `could not hurt ${q.name}`);
+  const p = me(s), ab = head(p).ab; if (!ATTACKS.includes(ab) || ab === 'steal') return;
+  near(s).forEach(q => {
+    if (s.hit.includes(q.i)) return;
+    s.hit.push(q.i); if (safe(q)) return note(s, `could not hurt ${q.name}`);
     if (ab === 'bite') { q.limp = RULES.bite; note(s, `bit ${q.name}`); }
+    if (ab === 'maul') { const w = N[p.pos].t === 'water'; q.limp = RULES.bite * (w ? 2 : 1); note(s, `bit ${q.name}${w ? ' hard' : ''}`); }
     if (ab === 'poison') { q.poison = RULES.poisonTurns; note(s, `poisoned ${q.name}`); }
     if (ab === 'ram') { q.pos = N[q.pos].fork ?? Math.max(0, q.pos - RULES.ram); note(s, `rammed ${q.name} backwards`); }
   });
@@ -203,14 +232,21 @@ function bot(s) { // takes one step of the current turn
     for (const id in r) {
       const n = N[id], lap = r[id].path.some(x => same(x, 0)); let v = n.at * 0.22 + (lap ? SIZE_LOOP * 0.22 + 3 : 0);
       if (miss.includes(n.k) || n.k === 'lab') v += 3; if (!s.ate && food(p, id)) v += 2;
-      if (best(p).n < 4 && ['bite', 'poison', 'ram'].includes(head(p).ab)) s.players.forEach(q => { if (q !== p && beside(id, q.pos) && size(q) !== 'L') v += best(q).n * 0.4; });
+      if (best(p).n < 4 && ATTACKS.includes(head(p).ab)) s.players.forEach(q => { if (q !== p && beside(id, q.pos) && !safe(q)) v += best(q).n * 0.4; });
       if (!g || v > g.v) g = { id, v };
     }
     return move(s, g.id);
+  }
+  if (s.phase === 'steal') { // take what helps, or break up a rival's set, but never hand anyone the win
+    let g = { v: 0 }; const n = q => PARTS.filter(k => q.parts[k] === a).length;
+    s.steal.forEach(i => PARTS.forEach(k => {
+      const q = s.players[i], x = { parts: { ...p.parts, [k]: q.parts[k] } }, y = { parts: { ...q.parts, [k]: p.parts[k] } };
+      const v = best(p).n === 4 || best(y).n === 4 ? 0 : 10 * (n(x) - n(p)) + 3 * (best(q).n - best(y).n); if (v > g.v) g = { v, i, k };
+    })); return rob(s, g.i ?? null, g.k);
   }
   if (s.phase === 'done') return endTurn(s);
   return false;
 }
 
-globalThis.Core = { RULES, PARTS, PART_NAME, SIZE, SKILL, ANIMALS, KINDS, ABILITY, N, PATHS, SIZE_LOOP, same, beside, size, head, speed, skills, boost, best, create, me, top, may, mayUp, take, keep, skip, roll, reach, move, food, endTurn, bot, goal };
+globalThis.Core = { RULES, PARTS, PART_NAME, SIZE, SKILL, ANIMALS, KINDS, ABILITY, N, PATHS, SIZE_LOOP, same, beside, size, head, speed, skills, boost, best, create, me, top, may, mayUp, take, keep, skip, roll, reach, move, rob, near, safe, food, endTurn, bot, goal };
 })();
