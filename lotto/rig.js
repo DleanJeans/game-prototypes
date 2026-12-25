@@ -76,25 +76,29 @@ const guide = (s, ui) => ui.guide ? `<section class="paper gd"><h2>What every ca
 function coach(s, ui) {
   if (s.week > 1 || s.day > 2 || s.phase !== 'day') return '';
   const w = (h, t) => `<div class="coach" role="note"><b>${h}</b><span>${t}</span></div>`;
-  if (s.day === 1 && !s.p.length) return w('First night', s.bets.length ? 'Run the draw when you are ready. The bot will learn from the results.' : 'The bot has nothing to learn from yet. Bet a little on a dream number, or sit out for two favours and let it watch.');
+  if (s.day === 1 && !s.p.length) return w('First night', s.bets.length ? 'Run the draw when you are ready. The bot will learn from the results.' : 'The bot and your cards start tomorrow. Bet a little on a dream number, or sit out for two favours and let it watch.');
   const n = s.bets.length ? 4 : ui.sel != null ? 2 : s.hand.length < R.hand ? 3 : 1;
   return w(`Step ${n} of 4`, ['', 'The dashed numbers are the bot\'s predictions, with the chance each is right. Click a card below; its picture shows what it changes.', `You picked ${ui.sel != null ? K[s.hand[ui.sel]].n : ''}. Now click a glowing prediction to play it there. Undo takes it back.`, 'Build on one number, then click it to bet. Copies of a prediction are right or wrong together.', 'Type your stake. The bet shows its chance and what it returns. If the bot is wrong the stake is gone, so going all in every night rarely lasts.'][n]);
 }
 const count = s => { const m = {}; s.deck.forEach(c => m[c] = (m[c] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 const deckBtn = (s, ui) => `<button class="chip" id="deck" data-a="deck" aria-expanded="${!!ui.deck}">${ui.deck ? 'Hide deck' : `Your deck, ${s.deck.length} cards`}</button>`;
 const deckList = (s, ui) => ui.deck ? `<div class="paper deck"><ul>${count(s).map(([c, n]) => `<li><b>${n}</b> ${K[c].n}</li>`).join('')}</ul></div>` : '';
+// Cards that change predictions stay hidden on a night without any
+const usable = (s, c) => s.p.length > 0 || !(K[c].aim || K[c].dead || c === 'peek');
 function handPanel(s, ui) {
+  const none = !s.hand.some(c => usable(s, c)) && !s.p.length;
+  if (none) return `<section class="handp"><p class="paper wait"><b>No cards tonight.</b> ${s.off ? 'Cards change the bot\'s predictions, and it is shut down. Both are back tomorrow.' : 'Cards change the bot\'s predictions, and it needs to see one draw first. You get your cards tomorrow.'}</p></section>`;
   const id = ui.sel != null ? s.hand[ui.sel] : null;
-  const hint = id ? HINT[id] || 'Pick a glowing prediction. It shows what the number would become.' : s.day === 7 ? `Rent of ${money(R.targets[s.week - 1])} is due after tonight's draw.` : s.p.length ? 'Play a card on a prediction, or click one to bet on it.' : 'Cards need a prediction to work on.';
+  const hint = id ? HINT[id] || 'Pick a glowing prediction. It shows what the number would become.' : s.day === 7 ? `Rent of ${money(R.targets[s.week - 1])} is due after tonight's draw.` : s.p.length ? 'Play cards now, before the draw. They change the dashed predictions above.' : 'The bot is shut down, so only these cards work tonight.';
   return `<section class="handp"><div class="bar"><span class="hint ${ui.msg ? 'bad' : ''}" id="hint">${ui.msg || hint}</span>${guideBtn(ui)}<button class="chip" id="ask" data-a="ask" ${s.fav < 2 || s.off || !s.p.length || s.p.every(p => p >= 0.9) ? 'disabled' : ''}>Retrain bot +10%, 2 favours</button><button class="chip" id="undo" data-a="undo" ${s.undo.length ? '' : 'disabled'}>Undo</button>${deckBtn(s, ui)}</div>${deckList(s, ui)}${guide(s, ui)}
-<div class="cards">${s.hand.map((c, i) => `<div class="cw"><button class="card ${K[c].dead ? 'dead' : ''} ${ui.sel === i ? 'sel' : ''}" id="c${i}" data-a="card" data-v="${i}" ${K[c].dead ? 'disabled' : ''} aria-pressed="${ui.sel === i}">${face(c)}</button><button class="chip" id="w${i}" data-a="swap" data-v="${i}" ${s.fav < 1 ? 'disabled' : ''} aria-label="Swap ${K[c].n} for a new card, 1 favour">Swap, 1 favour</button></div>`).join('') || '<p>No cards left tonight.</p>'}</div></section>`;
+<div class="cards">${s.hand.map((c, i) => !usable(s, c) ? '' : `<div class="cw"><button class="card ${K[c].dead ? 'dead' : ''} ${ui.sel === i ? 'sel' : ''}" id="c${i}" data-a="card" data-v="${i}" ${K[c].dead ? 'disabled' : ''} aria-pressed="${ui.sel === i}">${face(c)}</button><button class="chip" id="w${i}" data-a="swap" data-v="${i}" ${s.fav < 1 ? 'disabled' : ''} aria-label="Swap ${K[c].n} for a new card, 1 favour">Swap, 1 favour</button></div>`).join('') || '<p>No cards left tonight.</p>'}</div></section>`;
 }
 const canDrop = (s, ui) => ui.take != null && s.fav + (ui.take === 'none' ? 1 : 0) >= 3 && s.deck.length + (ui.take === 'none' ? 0 : 1) > 6;
 function resultPanel(s, ui) {
   if (busy(s, ui)) return `<section class="handp"><div class="paper win">${s.bets.length ? 'Won so far' : 'You sat out tonight'}<b class="d">${money(sofar(s, ui))}</b></div></section>`;
   if (s.over) return '';
   const ok = canDrop(s, ui);
-  return `<section class="handp"><div class="bar"><h2 class="hint" style="font-size:24px;font-weight:400">Take one for your deck</h2>${guideBtn(ui)}${deckBtn(s, ui)}</div>${deckList(s, ui)}${guide(s, ui)}
+  return `<section class="handp"><div class="bar"><h2 class="hint" style="font-size:24px;font-weight:400">Take a new card to use from tomorrow</h2>${guideBtn(ui)}${deckBtn(s, ui)}</div>${deckList(s, ui)}${guide(s, ui)}
 <div class="cards of">${s.offer.map((c, i) => `<button class="card ${ui.take === i ? 'sel' : ''}" id="o${i}" data-a="take" data-v="${i}" aria-pressed="${ui.take === i}">${face(c)}</button>`).join('')}<button class="card ${ui.take === 'none' ? 'sel' : ''}" id="onone" data-a="take" data-v="none" aria-pressed="${ui.take === 'none'}"><span class="ex">${Art.card("bribe")}</span><h3>No card</h3><p>Gain 1 favour instead.</p></button></div>
 <div class="paper drop"><b>Remove a card from your deck, 3 favours</b> <span class="mute">Optional. ${ui.take == null ? 'Choose above first.' : ok ? 'A thinner deck draws your best cards more often.' : s.deck.length < 6 ? 'Your deck is too small.' : 'Not enough favours, or the deck is too small.'}</span>${ok ? `<div class="cards cut">${count(s).map(([c, n]) => `<button class="card ${ui.drop === c ? 'sel' : ''}" id="x${c}" data-a="cut" data-v="${c}" aria-pressed="${ui.drop === c}">${face(c)}${n > 1 ? `<span class="cnt" aria-label="${n} in your deck">×${n}</span>` : ''}${ui.drop === c ? '<span class="rm">Removing one</span>' : ''}</button>`).join('')}</div>` : ''}</div></section>`;
 }
@@ -203,7 +207,7 @@ App.add('rig', {
   blurb: 'Play cards to change tonight\'s results with help from a prediction bot, then bet on what you rigged.',
   help: [
     'Tonight\'s results already exist, but nobody has seen them. Soi Cầu AI studies past results and predicts some, with the chance that each is right. It starts with nothing on day 1 and gets better every night.',
-    'Cards change the real result under a prediction. If the bot was wrong about it, your copies are wrong too.',
+    'You play cards before the draw, on the bot\'s predictions. A card changes the real result under the prediction. If the bot was wrong about it, your copies are wrong too.',
     `Each hit returns your stake times the prize it landed in, from ${xf(C.PAYS['7th'])} for the seventh to ${xf(C.PAYS.Special)} for the special. Hits add up.`,
     'Copying past the end of a prize lands in the next prize up. That is how you climb to the big ones.',
     'There is no limit on your stake, but at zero cash the run is over.',
