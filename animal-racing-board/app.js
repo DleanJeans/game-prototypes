@@ -1,6 +1,6 @@
 // The page: start screen, board, player panels. All rules live in core.js.
 const App = (() => {
-const C = Core, KEY = 'mixup-derby-1', { ANIMALS: AN, PART_NAME: PN } = C;
+const C = Core, KEY = 'animal-racing-board-1', { ANIMALS: AN, PART_NAME: PN } = C;
 const LIMBS = ['front', 'hind'], COLOR = ['#e0304e', '#f0a50f', '#8b4fd0', '#0f8a7b'], NAMES = ['Moss', 'Biscuit', 'Dynamo', 'Pickle'];
 let S = { seats: ['you', 'bot', 'bot', 'off'], line: false, fast: false, g: null }, ui = {}, timer = null, busy = false, hop = null;
 const $ = q => document.querySelector(q);
@@ -162,7 +162,7 @@ const MIX = [{ head: 'croc', body: 'snake', front: 'eagle', hind: 'eagle' }, { h
 const SEAT = { you: 'Human', bot: 'Bot', off: 'Empty' };
 function startPage() {
   const n = S.seats.filter(x => x !== 'off').length;
-  return `<div class="start"><h1>Mix-up Derby</h1><p>Your racer is made of spare parts. Swap heads, bodies and limbs as you race, and be the first to become one whole animal.</p>
+  return `<div class="start"><h1>Animal Racing Board Game</h1><p>Your racer is made of spare parts. Swap heads, bodies and limbs as you race, and be the first to become one whole animal.</p>
 <div class="field">${MIX.map(m => Art.pic(m)).join('')}</div>
 <div class="seats">${S.seats.map((x, i) => `<div class="paper" style="--pc:${COLOR[i]}"><h3>Seat ${i + 1}</h3><button class="chip" id="seat-${i}" data-a="seat" data-v="${i}" aria-label="Seat ${i + 1}: ${SEAT[x]}. Change">${SEAT[x]}</button></div>`).join('')}</div>
 <div class="rule"><button class="paper ${S.line ? '' : 'on'}" id="r0" data-a="rule" data-v="0" aria-pressed="${!S.line}"><b>Match to win</b>The race ends the moment someone has four matching parts.</button><button class="paper ${S.line ? 'on' : ''}" id="r1" data-a="rule" data-v="1" aria-pressed="${S.line}"><b>Match, then finish</b>After matching, you must also cross the start line in one piece. Longer, with a chase at the end.</button></div>
@@ -170,7 +170,7 @@ function startPage() {
 }
 function render() {
   const id = document.activeElement?.id, y = scrollY, g = S.g;
-  $('#top').innerHTML = g ? `<h1>Mix-up Derby</h1><button class="chip ${S.fast ? 'on' : ''}" id="fast" data-a="fast" aria-pressed="${S.fast}">Fast bots</button><button class="chip" id="quit" data-a="quit">${ui.ask ? 'Yes, leave this race' : 'New game'}</button>${ui.ask ? '<button class="chip" id="noquit" data-a="noquit">Keep playing</button>' : ''}` : '';
+  $('#top').innerHTML = g ? `<h1>Animal Racing Board Game</h1><button class="chip ${S.fast ? 'on' : ''}" id="fast" data-a="fast" aria-pressed="${S.fast}">Fast bots</button><button class="chip" id="quit" data-a="quit">${ui.ask ? 'Yes, leave this race' : 'New game'}</button>${ui.ask ? '<button class="chip" id="noquit" data-a="noquit">Keep playing</button>' : ''}` : '';
   if (!g) $('#main').innerHTML = startPage();
   else {
     const me = C.me(g).bot ? g.players[ui.view ?? 0].bot ? g.players.find(p => !p.bot) || C.me(g) : g.players[ui.view ?? 0] : C.me(g); ui.view = me.i;

@@ -1,4 +1,4 @@
-# Mix-up Derby (animal racing, board game direction)
+# Animal Racing Board Game
 
 Open `index.html` in a browser. There is nothing to build or install.
 

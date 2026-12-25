@@ -57,7 +57,7 @@ button:disabled{cursor:default}
 
 /* start page */
 .start{max-width:1080px;margin:0 auto}
-.start h1{font-size:clamp(42px,7vw,84px);text-align:center;margin-top:10px}
+.start h1{font-size:clamp(38px,5.4vw,68px);text-wrap:balance;text-align:center;margin-top:10px}
 .start>p{text-align:center;font-size:18px;max-width:54ch;margin:12px auto 0}
 .field{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;margin:0 calc(50% - 50vw);padding:0 max(16px,calc(50vw - 560px)) 26px;background:linear-gradient(transparent 72%,#7cc65b 72%)}
 .field .pic{width:100%}
