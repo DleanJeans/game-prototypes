@@ -2,50 +2,56 @@
 (() => {
 const C = Core, R = C.RIG, K = C.CARDS, { p2, money } = App;
 const LONG = { '7th': 'Seventh', '6th': 'Sixth', '5th': 'Fifth', '4th': 'Fourth', '3rd': 'Third', '2nd': 'Second', '1st': 'First', Special: 'Special' };
-const HINT = { copy: 'Pick a result to copy onto the slot after it.', back: 'Pick a result to copy onto the slot before it.', trio: 'Pick a result to copy onto both neighbours.', extra: 'Pick a result to add a slot with the same number.', promote: 'Pick a result to copy into the next prize up.' };
+const HINT = { copy: 'Pick a prediction to copy onto the slot after it.', back: 'Pick a prediction to copy onto the slot before it.', trio: 'Pick a prediction to copy onto both neighbours.', extra: 'Pick a prediction to add a slot with the same number.', promote: 'Pick a prediction to copy into the next prize up.' };
+const pct = p => Math.round(p * 100) + '%';
 const SELF = ['flip', 'up', 'down', 'shadow', 'twin'];
 const xf = v => '×' + +v.toFixed(2), hitsTxt = h => `${h} hit${h === 1 ? '' : 's'}`;
 const staked = s => s.bets.reduce((a, b) => a + b.amt, 0);
 const room = s => Math.max(0, Math.floor(s.cash - staked(s)));
 const busy = (s, ui) => s.phase === 'result' && !!ui.hid && ui.step < ui.hid.length;
 // Slots the player can see at this moment
-const shown = (s, ui) => s.phase === 'day' ? s.seen : busy(s, ui) ? [...s.seen, ...ui.hid.slice(0, ui.step)] : s.tape.map((_, i) => i);
+const shown = (s, ui) => s.phase === 'day' ? [] : busy(s, ui) ? ui.hid.slice(0, ui.step) : s.tape.map((_, i) => i);
 const sofar = (s, ui) => { const up = shown(s, ui); return s.last.rows.reduce((a, b) => a + Math.round(b.amt * C.rigHits(s, b.n, up).x), 0); };
 // Why this card cannot go on slot i, or ''
 function bar(s, id, i) {
-  if (!s.seen.includes(i)) return 'That result is still hidden. Pick a face-up one.';
+  if (!s.g[i]) return 'The bot has no prediction there. Pick a slot with a number.';
   if (C.rigWhat(s, id, i)) return '';
-  return SELF.includes(id) ? `${p2(s.tape[i])} would stay the same.` : id === 'back' ? 'There is no slot before the first one.' : 'Nothing comes after the special prize.';
+  return SELF.includes(id) ? `${p2(s.g[i].v)} would stay the same.` : id === 'back' ? 'There is no slot before the first one.' : 'Nothing comes after the special prize.';
 }
 function tape(s, ui) {
   const up = shown(s, ui), last = s.tape.length - 1, day = s.phase === 'day', id = day && ui.sel != null ? s.hand[ui.sel] : null, bets = s.bets.map(b => b.n), fresh = busy(s, ui) ? ui.hid[ui.step - 1] : -1;
   const slot = i => {
-    const v = s.tape[i], sp = i === last ? 'sp' : '';
-    if (!up.includes(i)) return `<button class="s h ${sp}" id="s${i}" tabindex="-1" data-a="slot" data-v="${i}" aria-label="Hidden"></button>`;
-    const no = id && bar(s, id, i), pv = id && !no && SELF.includes(id) ? C.rigWhat(s, id, i)[0][1] : null;
-    return `<button class="s ${sp} ${bets.includes(v) ? 'hit' : ''} ${id ? (no ? 'no' : 'ok') : ''} ${pv != null ? 'pv' : ''} ${i === fresh ? 'new' : ''}" id="s${i}" data-a="slot" data-v="${i}" ${day ? '' : 'disabled'} aria-label="${p2(v)}${pv != null ? `, becomes ${p2(pv)}` : id ? '' : day ? ', bet on it' : ''}">${p2(v)}${pv != null ? `<small>→ ${p2(pv)}</small>` : ''}</button>`;
+    const sp = i === last ? 'sp' : '', q = s.g[i];
+    if (up.includes(i)) { const v = s.tape[i]; return `<button class="s ${sp} ${bets.includes(v) ? 'hit' : ''} ${i === fresh ? 'new' : ''}" disabled aria-label="${p2(v)}${q ? q.v === v ? ', predicted right' : ', predicted ' + p2(q.v) : ''}">${p2(v)}${q ? `<span class="${q.v === v ? 'ok1' : 'no1'}">${q.v === v ? '✓' : '✗'}</span>` : ''}</button>`; }
+    if (!q) return `<button class="s h ${sp}" id="s${i}" tabindex="-1" data-a="slot" data-v="${i}" aria-label="Hidden"></button>`;
+    const v = q.v, no = id && bar(s, id, i), pv = id && !no && SELF.includes(id) ? C.rigWhat(s, id, i)[0][1] : null;
+    return `<button class="s gs ${sp} ${bets.includes(v) ? 'hit' : ''} ${id ? (no ? 'no' : 'ok') : ''}" id="s${i}" data-a="slot" data-v="${i}" ${day ? '' : 'disabled'} aria-label="Predicted ${p2(v)}, ${pct(s.p[q.o])}${pv != null ? `, becomes ${p2(pv)}` : id ? '' : day ? ', bet on it' : ''}">${p2(v)}<small>${pv != null ? `→ ${p2(pv)}` : pct(s.p[q.o])}</small></button>`;
   };
   const row = t => `<div class="tr"><span class="tl"><b>${LONG[t]}</b><i>${t}</i><em>${xf(C.PAYS[t] * s.mul)}</em></span><div class="ss">${s.tier.map((x, i) => x === t ? slot(i) : '').join('')}</div></div>`;
   const T = C.TIERS.map(t => t[0]);
-  return `<section class="paper rt sheet"><div class="hd"><h2>Tonight's results</h2><span class="mute">${day ? `A hit returns your stake times the number beside the prize.` : busy(s, ui) ? 'The draw is running.' : 'All results are in.'}</span></div><div class="tr3">${T.slice(5).map(row).join('')}</div>${T.slice(0, 5).reverse().map(row).join('')}</section>`;
+  return `<section class="paper rt sheet"><div class="hd"><h2>Tonight's results</h2><span class="mute">${day ? 'A hit returns your stake × the prize. Dashed numbers are predictions.' : busy(s, ui) ? 'The draw is running.' : 'All results are in.'}</span></div><div class="tr3">${T.slice(5).map(row).join('')}</div>${T.slice(0, 5).reverse().map(row).join('')}</section>`;
 }
 function betPanel(s, ui) {
   if (s.phase === 'result') {
     const go = busy(s, ui), up = shown(s, ui), l = s.last, got = l.win + l.back;
     return `<section class="paper betp res"><h2>${go ? 'Your bets' : l.st ? (got > l.st ? `Up ${money(got - l.st)}` : got < l.st ? `Down ${money(l.st - got)}` : 'Broke even') : 'You sat out'}</h2>
 ${l.rows.map(b => { const { h, x } = C.rigHits(s, b.n, up); return `<div class="b"><div class="num">${p2(b.n)}</div><div><b class="d">${money(Math.round(b.amt * x))}</b><br>${hitsTxt(h)}, ${xf(x)} on a ${money(b.amt)} bet</div></div>`; }).join('')}
-${go ? '' : `${l.back ? `<div class="fx">Sore loser: ${money(l.back)} of losing stakes came back.</div>` : ''}${l.st ? '' : '<p>You gain two favours.</p>'}${s.quiet && !s.over ? '<div class="fx">You talked too much. No leaks tomorrow.</div>' : ''}
+${go ? '' : `${l.back ? `<div class="fx">Sore loser: ${money(l.back)} of losing stakes came back.</div>` : ''}${l.st ? '' : '<p>You gain two favours.</p>'}${s.quiet && !s.over ? '<div class="fx">You talked too much. The bot is shut down tomorrow.</div>' : ''}
 ${!s.over && s.day === 7 ? `<div class="fx">Week ${s.week} rent met. Your cash goes back to ${money(R.stake)}. Next rent: ${money(R.targets[s.week])}.</div>` : ''}`}</section>`;
   }
   const left = room(s), chip = (n, f, t) => `<button class="chip" id="f${f}-${n}" data-a="frac" data-v="${n}:${f}" aria-label="Bet ${t} of your cash on ${p2(n)}">${t}</button>`;
   return `<section class="paper betp"><h2>Your bets</h2><p class="tot">${left ? `You can still stake <b>${money(left)}</b>. There is no limit.` : 'You are all in.'}</p>
 ${s.mul > 1 ? `<div class="fx">Every hit pays ${xf(s.mul)} of normal tonight.</div>` : ''}${s.sore ? '<div class="fx">Sore loser: half of a losing stake comes back.</div>' : ''}
-${s.bets.map(b => { const n = b.n, { h, x } = C.rigHits(s, n, s.seen), r = Math.round(b.amt * x); return `<div class="b"><div class="num">${p2(n)}</div><div><b class="d">${money(b.amt)}</b>${h ? `${hitsTxt(h)} in sight, returns <b class="${r > b.amt ? 'pos' : 'neg'}">${money(r)}</b>` : 'no hits in sight, a pure gamble'}<div class="bb">${chip(n, 25, '¼')}${chip(n, 50, '½')}${chip(n, 100, 'All in')}<button class="chip" id="r${n}" data-a="drop" data-v="${n}" aria-label="Remove the bet on ${p2(n)}">✕</button></div></div></div>`; }).join('')}
-${s.bets.length < R.bets ? `<form data-a="type"><label for="numin">${s.bets.length ? 'Another number' : 'Click a result, or type any number from 00 to 99'}</label><input id="numin" name="v" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button class="chip" ${left ? '' : 'disabled'}>Bet</button></form>` : ''}</section>`;
+${s.bets.map(b => { const n = b.n, q = C.rigOdds(s, n); return `<div class="b"><div class="num">${p2(n)}</div><div><b class="d">${money(b.amt)}</b>${q.n ? `<b>${pct(q.p)}</b> chance, ${q.n > 1 ? 'up to' : 'returns'} <b class="${q.x > 1 ? 'pos' : 'neg'}">${money(Math.round(b.amt * q.x))}</b> (${xf(q.x)})` : 'no prediction, a pure gamble'}<div class="bb">${chip(n, 25, '¼')}${chip(n, 50, '½')}${chip(n, 100, 'All in')}<button class="chip" id="r${n}" data-a="drop" data-v="${n}" aria-label="Remove the bet on ${p2(n)}">✕</button></div></div></div>`; }).join('')}
+${s.bets.length < R.bets ? `<form data-a="type"><label for="numin">${s.bets.length ? 'Another number' : 'Click a prediction, or type any number from 00 to 99'}</label><input id="numin" name="v" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="00"><button class="chip" ${left ? '' : 'disabled'}>Bet</button></form>` : ''}</section>`;
 }
-const upTo = w => LONG[C.TIERS[R.reach[w - 1]][0]];
-function leakPanel(s) {
-  return `<section class="paper leakp"><h2>Your contact</h2><ol>${R.leak.map((n, i) => `<li class="${i + 1 === s.week ? 'on' : i + 1 < s.week ? 'past' : ''}"><b>Week ${i + 1}</b><span>${n} leaks, up to ${upTo(i + 1)}</span></li>`).join('')}</ol><p class="mute">Peek and paid leaks reach one prize higher.</p></section>`;
+// The prediction bot. Soi cầu is what players call hunting for patterns in past results.
+function botPanel(s, ui) {
+  const n = C.nights(s), all = s.phase === 'result' && !busy(s, ui), rows = s.p.map((p, o) => ({ p, o, at: Object.keys(s.g).map(Number).filter(i => s.g[i].o === o) })).filter(r => r.at.length).sort((a, b) => b.p - a.p);
+  const ok = r => r.at.some(i => s.g[i].v === s.tape[i]);
+  const line = r => { const i = r.at[r.at.length - 1], v = s.g[i].v, t = all ? 'span' : 'button'; return `<li><${t} class="ln ${s.bets.some(b => b.n === v) ? 'on' : ''}" ${all ? '' : `id="b${r.o}" data-a="num" data-v="${v}" ${s.phase === 'day' ? '' : 'disabled'}`} aria-label="${p2(v)}, ${pct(r.p)}"><b class="d">${p2(v)}</b><span class="tk">${LONG[s.tier[i]]}${r.at.length > 1 ? `, ${r.at.length} slots` : ''}</span><span class="br"><i style="width:${pct(r.p)}"></i></span><b class="pc">${all ? (ok(r) ? '✓' : '✗') : pct(r.p)}</b></${t}></li>`; };
+  const msg = s.off ? 'Shut down for tonight. Somebody talked.' : !n && !rows.length ? 'No past results to learn from yet. Come back tomorrow.' : all ? `${rows.filter(ok).length} of ${rows.length} right tonight.` : `Learned from ${n} night${n === 1 ? '' : 's'} of results.`;
+  return `<section class="bot"><h2>Soi Cầu AI</h2><p>${msg}</p><ul>${rows.map(line).join('')}</ul>${n && !s.off ? `<p class="dim">Usually right ${pct(C.rigSkill(n))} of the time. It gets better every night.</p>` : ''}</section>`;
 }
 function dreamPanel(s, ui) {
   const h = s.hist[s.hist.length - 1], v = busy(s, ui) ? { ...s, phase: 'day', hist: s.hist.slice(0, -1), prev: h.prev } : s;
@@ -54,27 +60,28 @@ function dreamPanel(s, ui) {
 // "Adds a Snitch" gets a little card explaining it on hover or focus
 const tip = t => t.replace(/Adds a Snitch( to your deck)?/, m => `<span class="snw">${m}<span class="tip" role="tooltip">${Art.card('snitch')}<b>Snitch</b>A dead card. You can't play it, it just takes up a place in your hand.</span></span>`);
 // A worked example for each card: slots before, slots after. '?' is a hidden slot, '*' marks what changed.
-const EX = { copy: ['27 ?', '27 *27'], back: ['? 27', '*27 27'], flip: ['27', '*72'], up: ['58', '*59'], down: ['60', '*59'], shadow: ['14', '*69'], twin: ['53', '*55'], extra: ['27', '27 *27'], trio: ['? 27 ?', '*27 27 *27'], peek: ['? ? ?', '*41 *08 *93'], tea: ['×2', '*×2.5'], mouth: ['×2', '*×4'] };
+const EX = { copy: ['27 ?', '27 *27'], back: ['? 27', '*27 27'], flip: ['27', '*72'], up: ['58', '*59'], down: ['60', '*59'], shadow: ['14', '*69'], twin: ['53', '*55'], extra: ['27', '27 *27'], trio: ['? 27 ?', '*27 27 *27'], peek: ['41%', '*51%'], tea: ['×2', '*×2.5'], mouth: ['×2', '*×4'] };
 const mini = t => `<span class="mr">${t.split(' ').map(v => v === '?' ? '<i class="q"></i>' : v[0] === '*' ? `<i class="n">${v.slice(1)}</i>` : `<i>${v}</i>`).join('')}</span>`;
 const ex = id => id === 'promote' ? `<span class="ex up"><span class="mr"><small>4th</small><i class="n">27</i></span><b>↑</b><span class="mr"><small>5th</small><i>27</i></span></span>`
   : EX[id] ? `<span class="ex ${EX[id][0].split(' ').length > 1 ? 'st' : ''}">${mini(EX[id][0])}<b>${EX[id][0].split(' ').length > 1 ? '↓' : '→'}</b>${mini(EX[id][1])}</span>` : `<span class="ex">${Art.card(id)}</span>`;
 const face = id => `${ex(id)}<h3>${K[id].n}</h3><p>${tip(K[id].t)}</p>`;
 const guideBtn = ui => `<button class="chip" id="guide" data-a="guide" aria-expanded="${!!ui.guide}">${ui.guide ? 'Close guide' : 'Card guide'}</button>`;
 const guide = (s, ui) => ui.guide ? `<section class="paper gd"><h2>What every card does</h2><p class="mute">The red number is what the card changes. Cards in your deck come first.</p><div class="gl">${Object.keys(K).sort((a, b) => s.deck.includes(b) - s.deck.includes(a)).map(c => `<div>${ex(c)}<div><h3>${K[c].n}${s.deck.includes(c) ? '<small>in your deck</small>' : ''}</h3><p>${K[c].t}</p><p class="use">${K[c].use}</p></div></div>`).join('')}</div></section>` : '';
-// The first night walks through one card, one bet and the draw
+// The first two nights walk through a gamble, then one card, one bet and the draw
 function coach(s, ui) {
-  if (s.week > 1 || s.day > 1 || s.phase !== 'day') return '';
-  const played = s.hand.length < R.hand, n = s.bets.length ? 4 : ui.sel != null ? 2 : played ? 3 : 1;
-  const t = ['', 'Click a card below. The picture on it shows what it changes.', `You picked ${ui.sel != null ? K[s.hand[ui.sel]].n : ''}. Now click a glowing result to play it there. Undo takes it back.`, 'Keep playing cards until one number returns more than your stake, or click a result now to bet on it.', 'Your bet shows what it returns so far. Change the size with ¼, ½ or All in, play more cards, then run the draw.'][n];
-  return `<div class="coach" role="note"><b>First night, step ${n} of 4</b><span>${t}</span></div>`;
+  if (s.week > 1 || s.day > 2 || s.phase !== 'day') return '';
+  const w = (h, t) => `<div class="coach" role="note"><b>${h}</b><span>${t}</span></div>`;
+  if (s.day === 1 && !s.p.length) return w('First night', s.bets.length ? 'Run the draw when you are ready. The bot will learn from the results.' : 'The bot has nothing to learn from yet. Bet a little on a dream number, or sit out for two favours and let it watch.');
+  const n = s.bets.length ? 4 : ui.sel != null ? 2 : s.hand.length < R.hand ? 3 : 1;
+  return w(`Step ${n} of 4`, ['', 'The dashed numbers are the bot\'s predictions, with the chance each is right. Click a card below; its picture shows what it changes.', `You picked ${ui.sel != null ? K[s.hand[ui.sel]].n : ''}. Now click a glowing prediction to play it there. Undo takes it back.`, 'Build on one number, then click it to bet. Copies of a prediction are right or wrong together.', 'Your bet shows its chance and what it returns. If the bot is wrong the stake is gone, so going all in every night rarely lasts.'][n]);
 }
 const count = s => { const m = {}; s.deck.forEach(c => m[c] = (m[c] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
 const deckBtn = (s, ui) => `<button class="chip" id="deck" data-a="deck" aria-expanded="${!!ui.deck}">${ui.deck ? 'Hide deck' : `Your deck, ${s.deck.length} cards`}</button>`;
 const deckList = (s, ui) => ui.deck ? `<div class="paper deck"><ul>${count(s).map(([c, n]) => `<li><b>${n}</b> ${K[c].n}</li>`).join('')}</ul></div>` : '';
 function handPanel(s, ui) {
   const id = ui.sel != null ? s.hand[ui.sel] : null;
-  const hint = id ? HINT[id] || 'Pick a glowing result. It shows what the number would become.' : s.day === 7 ? `Rent of ${money(R.targets[s.week - 1])} is due after tonight's draw.` : 'Play a card to change the results, or click a result to bet on it.';
-  return `<section class="handp"><div class="bar"><span class="hint ${ui.msg ? 'bad' : ''}" id="hint">${ui.msg || hint}</span>${guideBtn(ui)}<button class="chip" id="ask" data-a="ask" ${s.fav < 2 || !C.rigHid(s, 1).length ? 'disabled' : ''}>Leak ${R.ask} more, 2 favours</button><button class="chip" id="undo" data-a="undo" ${s.undo.length ? '' : 'disabled'}>Undo</button>${deckBtn(s, ui)}</div>${deckList(s, ui)}${guide(s, ui)}
+  const hint = id ? HINT[id] || 'Pick a glowing prediction. It shows what the number would become.' : s.day === 7 ? `Rent of ${money(R.targets[s.week - 1])} is due after tonight's draw.` : s.p.length ? 'Play a card on a prediction, or click one to bet on it.' : 'Cards need a prediction to work on.';
+  return `<section class="handp"><div class="bar"><span class="hint ${ui.msg ? 'bad' : ''}" id="hint">${ui.msg || hint}</span>${guideBtn(ui)}<button class="chip" id="ask" data-a="ask" ${s.fav < 2 || s.off || !s.p.length || s.p.every(p => p >= 0.9) ? 'disabled' : ''}>Retrain bot +10%, 2 favours</button><button class="chip" id="undo" data-a="undo" ${s.undo.length ? '' : 'disabled'}>Undo</button>${deckBtn(s, ui)}</div>${deckList(s, ui)}${guide(s, ui)}
 <div class="cards">${s.hand.map((c, i) => `<div class="cw"><button class="card ${K[c].dead ? 'dead' : ''} ${ui.sel === i ? 'sel' : ''}" id="c${i}" data-a="card" data-v="${i}" ${K[c].dead ? 'disabled' : ''} aria-pressed="${ui.sel === i}">${face(c)}</button><button class="chip" id="w${i}" data-a="swap" data-v="${i}" ${s.fav < 1 ? 'disabled' : ''} aria-label="Swap ${K[c].n} for a new card, 1 favour">Swap, 1 favour</button></div>`).join('') || '<p>No cards left tonight.</p>'}</div></section>`;
 }
 const canDrop = (s, ui) => ui.take != null && s.fav + (ui.take === 'none' ? 1 : 0) >= 3 && s.deck.length + (ui.take === 'none' ? 0 : 1) > 6;
@@ -111,12 +118,12 @@ const acts = {
     v = +v; const id = s.hand[v]; if (s.phase !== 'day' || !id) return; ui.msg = '';
     if (ui.sel === v) { ui.sel = null; return App.render(); }
     if (K[id].aim) { ui.sel = v; App.render(); App.say(HINT[id] || 'Pick a result.'); return intoView('.rig .sheet'); }
-    if (id === 'peek' && !C.rigHid(s, 1).length) return tell(ui, 'Everything your contact can reach is already showing.');
+    if (id === 'peek' && s.off) return tell(ui, 'The bot is shut down tonight.');
     ui.sel = null; if (C.rigPlay(s, v)) App.say(`Played ${K[id].n}`); App.update();
   },
   slot(s, ui, v) {
     if (s.phase !== 'day') return; const i = +v;
-    if (ui.sel == null) return s.seen.includes(i) ? bet(s, ui, s.tape[i]) : tell(ui, 'That result is hidden. Peek or ask for a leak to see more.');
+    if (ui.sel == null) return s.g[i] ? bet(s, ui, s.g[i].v) : tell(ui, 'The bot has no prediction there.');
     const id = s.hand[ui.sel], no = bar(s, id, i); if (no) return tell(ui, no);
     if (!C.rigPlay(s, ui.sel, i)) return tell(ui, 'That card cannot go there.');
     ui.sel = null; ui.msg = ''; App.say(`Played ${K[id].n}`); App.update();
@@ -133,7 +140,7 @@ const acts = {
   deck(s, ui) { ui.deck = !ui.deck; App.render(); },
   draw(s, ui) {
     if (s.phase !== 'day') return;
-    const hid = s.tape.map((_, i) => i).filter(i => !s.seen.includes(i)), last = s.tape.length - 1;
+    const hid = s.tape.map((_, i) => i), last = s.tape.length - 1;
     if (!C.rigDraw(s)) return;
     Object.assign(ui, { sel: null, msg: '', deck: false, take: null, drop: null, hid, step: 0 }); App.update();
     if (App.calm() || !hid.length) return finish(s, ui);
@@ -151,13 +158,14 @@ const acts = {
 };
 App.add('rig', {
   name: 'Rig the Draw',
-  blurb: 'Play cards to change tonight\'s results before anyone sees them, then bet on what you rigged.',
+  blurb: 'Play cards to change tonight\'s results with help from a prediction bot, then bet on what you rigged.',
   help: [
-    'Tonight\'s results already exist, and a few have leaked to you. Play cards to change them, then bet and run the draw.',
-    `Each hit returns your stake times the prize it landed in, from ${xf(C.PAYS['7th'])} for the seventh to ${xf(C.PAYS.Special)} for the special. Hits add up, so a lone Seventh only gives your stake back, while a stack of copies multiplies it.`,
+    'Tonight\'s results already exist, but nobody has seen them. Soi Cầu AI studies past results and predicts some, with the chance that each is right. It starts with nothing on day 1 and gets better every night.',
+    'Cards change the real result under a prediction. If the bot was wrong about it, your copies are wrong too.',
+    `Each hit returns your stake times the prize it landed in, from ${xf(C.PAYS['7th'])} for the seventh to ${xf(C.PAYS.Special)} for the special. Hits add up.`,
     'Copying past the end of a prize lands in the next prize up. That is how you climb to the big ones.',
-    'Leaks start small and grow every week. There is no limit on your stake, but at zero cash the run is over.',
-    'Favours swap cards, buy leaks and thin your deck. Sitting out a night gives you two.',
+    'There is no limit on your stake, but at zero cash the run is over.',
+    'Favours retrain the bot, swap cards and thin your deck. Sitting out a night gives you two.',
     `Have the rent by the end of day 7. Cash then goes back to ${money(R.stake)}, but you keep your deck and favours.`,
     'Tonight\'s dream hints at a number. The Dream panel shows which way of reading it has been coming true.',
   ],
@@ -166,7 +174,7 @@ App.add('rig', {
   view: (s, ui) => {
     const go = busy(s, ui), need = R.targets[s.week - 1];
     const end = go ? '' : App.endCard(s, `Four weeks of rent paid, and nobody proved a thing. You finished with ${money(s.cash)}.`, s.cash < 1 ? `You ran out of cash on day ${s.day} of week ${s.week}.` : `Week ${s.week} rent was ${money(need)} and you had ${money(s.cash)}.`);
-    return `${end}${coach(s, ui)}${tape(s, ui)}${betPanel(s, ui)}<div class="side">${leakPanel(s)}${dreamPanel(s, ui)}</div>${s.phase === 'day' ? handPanel(s, ui) : resultPanel(s, ui)}${runBtn(s, ui)}`;
+    return `${end}${coach(s, ui)}${tape(s, ui)}${betPanel(s, ui)}<div class="side">${botPanel(s, ui)}${dreamPanel(s, ui)}</div>${s.phase === 'day' ? handPanel(s, ui) : resultPanel(s, ui)}${runBtn(s, ui)}`;
   },
   acts,
 });

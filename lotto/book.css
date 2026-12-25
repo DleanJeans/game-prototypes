@@ -50,11 +50,22 @@
 .game.book .wins{padding-left:20px}.game.book .rent{background:var(--teal);border-radius:6px;padding:7px 12px}
 .game.book .perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.game.book .perks button{border:2px solid var(--ink);border-radius:8px;background:#fff;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.35}.game.book .perks b{font-size:16px;line-height:1.2}.game.book .perks .on{background:var(--green);border-color:var(--green);color:#fff}
 .game.book .own{margin-top:18px}.game.book .own ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 28px}
+/* all perks */
+#bookperks{min-height:44px;padding:4px 12px 0;border-radius:8px;background:var(--deep);font:400 22px/1 Lalezar,'Be Vietnam Pro',sans-serif;box-shadow:inset 0 0 0 2px #7fb5a6}#bookperks:disabled{opacity:.5}
+.game.book .allp{max-width:1100px;margin:0 auto;padding:18px 24px 24px}.game.book .allp h2{font-size:36px}
+.game.book .allp ul{list-style:none;padding:0;margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.game.book .allp li{display:flex;flex-direction:column;gap:6px;background:#efe6d2;border-radius:8px;padding:16px}.game.book .allp li p{flex:1}
+.game.book .allp small{align-self:flex-start;font-size:14px;font-weight:600;color:var(--mute);padding-top:6px}
+.game.book .allp .mine{background:var(--green);color:#fff}.game.book .allp .mine small{color:var(--lit)}
+.game.book .allp .offer{background:var(--lit)}.game.book .allp .offer small{color:var(--dred)}
 @media(min-width:1481px){.game.book .cols{margin-left:0;margin-top:0}.game.book .scene{border-radius:8px;overflow:hidden}.game.book .side{padding-top:0}}
 @media(max-width:1000px){
+.game.book .allp ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 .game.book .cols{grid-template-columns:minmax(0,1fr);margin:-20px 0 0;gap:18px}.game.book .scene{margin:0 calc(var(--bleed)*-1);min-height:0}.game.book .side{padding:0}
 .game.book .cells button{height:38px}.game.book .counter{padding:0 16px 20px}.game.book .back{padding:20px 16px}}
 @media(max-width:560px){
+#bookperks{position:absolute;right:16px;top:10px;font-size:19px;padding:3px 9px 0}
+.game.book .allp{padding:14px}.game.book .allp ul{grid-template-columns:minmax(0,1fr);gap:10px}.game.book .allp h2{font-size:30px}
 .game.book .art{background:var(--wall);padding-top:10px}
 .game.book .art{display:flex;flex-direction:column}.game.book .rum,.game.book .say{position:relative;inset:auto;width:auto;margin:0 16px 8px}.game.book .art>svg{order:3}
 .game.book .say{padding:9px 14px;margin-bottom:0;font-size:15px}.game.book .say:before{left:40%;top:100%;border:10px solid transparent;border-top-color:var(--paper);border-bottom:0}

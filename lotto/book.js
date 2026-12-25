@@ -91,7 +91,24 @@ ${s.over ? '' : `${s.offer.length ? `<h3>Pick one perk to keep</h3><div class="p
 <button class="btn go" id="next" data-a="next" ${s.offer.length && !pk ? 'disabled' : ''}>${s.offer.length && !pk ? 'Pick a perk first' : 'Next day'}${pk ? `<small>Keep ${PERKS[pk].n}</small>` : ''}</button>`}</section></div>`;
 }
 
+// Every perk in the game, opened from the header. It replaces the game area until closed.
+function perkNote(s) {
+  if (s.over) return `You ended this run with ${s.perks.length} of ${Object.keys(PERKS).length} perks.`;
+  if (s.phase === 'result' && s.offer.length) return 'You can pick one of the perks marked "On offer now".';
+  if (s.perks.length === Object.keys(PERKS).length) return 'You have every perk.';
+  const d = s.day + (s.phase === 'result' ? 1 : 0), day = d > 7 ? 3 : d <= 3 ? 3 : 7;
+  return `You pick one after the draw on days 3 and 7 of each week. Next pick: ${d > 7 ? 'next week, ' : ''}day ${day}.`;
+}
+function allPerks(s) {
+  const ids = Object.keys(PERKS), offer = s.phase === 'result' ? s.offer : [];
+  const state = p => C.has(s, p) ? ['mine', 'Yours'] : offer.includes(p) ? ['offer', 'On offer now'] : ['', 'Not yours yet'];
+  return `<section class="paper gt allp"><div class="hd"><h2>All perks</h2><button class="chip" id="perks-back" data-a="perks">Back to the stall</button></div>
+<p>${perkNote(s)}</p>
+<ul>${ids.map(p => { const [c, t] = state(p); return `<li class="${c}"><h3>${PERKS[p].n}</h3><p>${PERKS[p].t}</p><small>${t}</small></li>`; }).join('')}</ul></section>`;
+}
+
 function view(s, ui) {
+  if (ui.perks) return allPerks(s);
   const c = cur(s), rv = revealing(ui), h = s.hist[s.hist.length - 1];
   const nb = rv ? { ...s, phase: 'close', prev: h.prev, hist: s.hist.slice(0, -1) } : s; // do not spoil the draw
   return `<div class="cols">${s.phase === 'day' ? day(s) : s.phase === 'close' ? close(s, ui) : result(s, ui)}
@@ -121,10 +138,12 @@ App.add('book', {
     'Most numbers miss, so holding bets usually earns money. The danger is a crowd on one number that dreams or rumours have right. Your notebook shows which readings keep coming true.',
     'Some strangers are police, who fine you if you take or pass their bet. Shiny shoes usually mean police, but not always.',
     'After closing you can cover a number. You pay the big bookie the stakes on it plus 15%, and those bets are no longer yours.',
-    'Rent is due after the draw on day 7. If the tin drops below zero after a draw, or cannot pay the rent, the run is over. Keys 1, 2 and 3 take, pass and refuse.',
+    'Rent is due after the draw on day 7. If the tin drops below zero after a draw, or cannot pay the rent, the run is over.',
+    'You pick a perk after the draw on days 3 and 7. Press the perks button at the top to see all of them. Keys 1, 2 and 3 take, pass and refuse.',
   ],
   fresh: C.bookNew,
-  stats: (s, ui) => [['Cash in the tin', m(revealing(ui) ? startCash(s) - paidBy(s, ui.rev) : s.cash), 'cash'], ['Rent on day 7', m(BOOK.rent[s.week - 1])], ['Customers left', s.phase === 'day' ? s.queue.length - s.at : 0]],
+  stats: (s, ui) => [['Cash in the tin', m(revealing(ui) ? startCash(s) - paidBy(s, ui.rev) : s.cash), 'cash'], ['Rent on day 7', m(BOOK.rent[s.week - 1])], ['Customers left', s.phase === 'day' ? s.queue.length - s.at : 0],
+    ['', `<button id="bookperks" data-a="perks" aria-expanded="${!!ui.perks}" aria-label="All perks, you have ${s.perks.length} of ${Object.keys(PERKS).length}" ${revealing(ui) ? 'disabled' : ''}>Perks ${s.perks.length}/${Object.keys(PERKS).length}</button>`]],
   view,
   acts: {
     act(s, ui, v) {
@@ -135,12 +154,14 @@ App.add('book', {
     cover(s, ui, v) { const c = C.coverCost(s, +v); if (!C.bookCover(s, +v)) return; ui.sel = undefined; ui.note = `Covered ${p2(+v)} for ${m(c)}. It cannot hurt you now.`; App.update(); App.say(ui.note); },
     draw(s, ui) { if (!C.bookDraw(s)) return; ui.sel = undefined; ui.note = ''; if (App.calm()) { App.update(); return finish(s, ui); } ui.rev = 0; App.update(); top(); App.play(i => i ? step(s, ui, i - 1) : 500, 120); },
     skip(s, ui) { finish(s, ui); },
+    perks(s, ui) { if (revealing(ui)) return; ui.perks = !ui.perks; App.render(); scrollTo(0, 0); document.getElementById(ui.perks ? 'perks-back' : 'bookperks')?.focus({ preventScroll: true }); },
     perk(s, ui, v) { ui.perk = ui.perk === +v ? undefined : +v; App.render(); },
     next(s, ui) { if (!C.bookNext(s, ui.perk)) return; ui.perk = ui.sel = undefined; App.update(); scrollTo(0, 0); },
   },
 });
 document.addEventListener('keydown', e => {
   if (location.hash !== '#book' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  if (e.key === 'Escape' && App.debug.ui.perks) return document.getElementById('perks-back')?.click();
   if (App.debug.S.book?.phase === 'day' && '123'.includes(e.key)) document.getElementById({ 1: 'a-take', 2: 'a-pass', 3: 'a-refuse' }[e.key])?.click();
 });
 })();

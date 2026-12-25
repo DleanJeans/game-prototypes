@@ -53,49 +53,63 @@ const CARDS = {
   up: { n: 'Nudge up', t: 'Add 1 to a result.', use: 'Fix a near miss: 58 becomes the 59 you bet on.', aim: 1 },
   down: { n: 'Nudge down', t: 'Take 1 from a result.', use: 'Fix a near miss: 60 becomes the 59 you bet on.', aim: 1 },
   shadow: { n: 'Shadow', t: 'Move each digit five away.', use: 'Turn a result into its shadow, or a shadow back into your number.', aim: 1 },
-  peek: { n: 'Peek', t: 'Uncover three hidden results, up to one prize higher than your leaks.', use: 'Play it first. More results in sight means more to copy.' },
+  peek: { n: 'More data', t: 'The bot prints two more predictions, and every prediction gains 10 points.', use: 'Play it before the others, so you know which prediction to build on.' },
   twin: { n: 'Twin', t: 'Make the second digit match the first.', use: 'Any two results in the fifties can both become 55.', aim: 1, pool: 1 },
-  extra: { n: 'Slip one in', t: 'Add an extra slot with the same number, in the same prize.', use: 'Best on the highest prize you can see, because the new slot pays the same.', aim: 1, pool: 1 },
+  extra: { n: 'Slip one in', t: 'Add an extra slot with the same number, in the same prize.', use: 'Best on the highest prize the bot has predicted, because the new slot pays the same.', aim: 1, pool: 1 },
   trio: { n: 'Both sides', t: 'Copy a result onto both neighbours. Adds a Snitch to your deck.', use: 'Three hits from one card.', aim: 1, pool: 1, snitch: 1 },
   promote: { n: 'Promote', t: 'Copy a result into the next prize up. Adds a Snitch to your deck.', use: 'Climb the ladder. Promote again from the new slot to climb further.', aim: 1, pool: 1, snitch: 1, rare: 1 },
   tea: { n: 'Buy him tea', t: 'Every hit pays 25% more tonight.', use: 'Save it for a night with a big bet.', pool: 1 },
-  mouth: { n: 'Big mouth', t: 'Every hit pays double tonight. Nobody leaks you anything tomorrow.', use: 'Great on day 7, or when tonight is already huge.', pool: 1 },
+  mouth: { n: 'Big mouth', t: 'Every hit pays double tonight. The bot gets shut down tomorrow.', use: 'Great on day 7, or when tonight is already huge.', pool: 1 },
   sore: { n: 'Sore loser', t: 'Get back half of any losing stake tonight.', use: 'Insurance for a gamble on the dream number.', pool: 1 },
-  bribe: { n: 'Envelope', t: 'Gain two favours.', use: 'Favours buy leaks, swaps and a thinner deck.', pool: 1 },
+  bribe: { n: 'Envelope', t: 'Gain two favours.', use: 'Favours retrain the bot, swap cards and thin your deck.', pool: 1 },
   snitch: { n: 'Snitch', t: 'Does nothing except take up space in your hand.', use: 'Swap it away for 1 favour, or remove it after a draw for 3.', dead: 1 },
 };
-// leak: how many results leak each night. reach: the highest prize they come from. Both grow every week.
-const RIG = { v: 3, stake: 500, targets: [1e8, 3e9, 5e10, 1e12], leak: [2, 3, 4, 5], reach: [1, 1, 2, 3], ask: 3, bets: 3, hand: 5 };
+// The prediction bot. count: how many slots it predicts a night. reach: the highest prize it can read. Both grow every week.
+const RIG = { v: 4, stake: 500, targets: [5000, 50000, 500000, 5000000], count: [4, 5, 6, 7], reach: [2, 2, 3, 4], fall: 0.6, bets: 3, hand: 5 };
+// Chance that a prediction is right after watching n draws. It knows nothing on the first night.
+const rigSkill = n => n ? 0.75 - 0.55 * Math.exp(-(n - 1) / 10) : 0;
+const nights = s => (s.week - 1) * 7 + s.day - 1;
 function rigNew(seed) {
   const s = start(base('rig', seed));
   Object.assign(s, { v: RIG.v, cash: RIG.stake, fav: 4, deck: ['copy', 'copy', 'copy', 'flip', 'flip', 'up', 'up', 'down', 'shadow', 'peek', 'peek'], pile: [] });
   rigDay(s); return s;
 }
-// Runs saved under the first rules keep their week, day, cash and deck, and restart tonight under these.
-function rigFix(s) {
-  if (s.v === RIG.v) return s;
-  if (s.v === 2) { s.v = RIG.v; return s; } // only the pay ladder and the rents changed
-  s.v = RIG.v; if (s.over) return rigNew(s.seed);
-  s.deck = s.deck.map(c => c === 'wipe' ? 'copy' : c); s.pile = [];
-  if (s.phase === 'result' && tick(s)) s.cash = RIG.stake;
-  delete s.odds; delete s.oh; rigDay(s); return s;
-}
+const rigFix = s => s.v === RIG.v ? s : rigNew(s.seed); // the rules changed too much to carry an old run over
 function rigHand(s) { if (!s.pile.length) s.pile = shuffle(s, s.deck.slice()); return s.pile.pop(); }
-const rigHid = (s, up) => { const t = TIERS.slice(0, RIG.reach[s.week - 1] + 1 + up).map(x => x[0]); return s.tape.map((_, i) => i).filter(i => t.includes(s.tier[i]) && !s.seen.includes(i)); };
-const rigLeak = (s, k, up) => s.seen.push(...shuffle(s, rigHid(s, up)).slice(0, k));
+// Dreams come true less often here than in the other games, and only up to the fourth prize
+function rigTape(s) {
+  const d = Array.from({ length: 27 }, () => ri(s, 100)), a = ri(s, 17); let b; do b = ri(s, 17); while (b === a);
+  if (rnd(s) < RIG.fall) d[a] = READ[s.rule].f(dreamNum(s));
+  if (rnd(s) < RIG.fall) d[b] = READ[s.echo].f(s.prev);
+  return d;
+}
+// g[i] is the prediction for slot i: v the number it says, o which prediction it came from. p[o] is the chance that o is right.
+// Copies share their o, so they are right or wrong together.
+const rigFree = s => { const t = TIERS.slice(0, RIG.reach[s.week - 1] + 1).map(x => x[0]); return s.tape.map((_, i) => i).filter(i => t.includes(s.tier[i]) && !s.g[i]); };
+function rigGuess(s, k, p) {
+  shuffle(s, rigFree(s)).slice(0, k).forEach(i => {
+    const q = clamp(p + (rnd(s) - 0.5) * 0.16, 0.08, 0.9); let v = s.tape[i];
+    if (rnd(s) >= q) do v = ri(s, 100); while (v === s.tape[i]);
+    s.g[i] = { v, o: s.p.length }; s.p.push(q);
+  });
+}
+// More data: each prediction gains `add`, and some wrong ones get corrected so that the new percentage is honest
+function rigTrain(s, add) {
+  s.p.forEach((p, o) => { const q = Math.min(0.9, p + add), fix = q > p && rnd(s) < (q - p) / (1 - p); s.p[o] = q; if (fix) for (const i in s.g) if (s.g[i].o === o) s.g[i].v = s.tape[i]; });
+}
 function rigDay(s) {
-  s.phase = 'day'; s.tape = makeDraw(s); s.tier = SLOT_TIER.slice(); s.seen = [];
-  if (s.quiet) s.quiet = false; else rigLeak(s, RIG.leak[s.week - 1], 0);
+  s.phase = 'day'; s.tape = rigTape(s); s.tier = SLOT_TIER.slice(); s.g = {}; s.p = [];
+  if (s.quiet) s.off = true; else { s.off = false; if (nights(s)) rigGuess(s, RIG.count[s.week - 1], rigSkill(nights(s))); } s.quiet = false;
   s.hand = []; while (s.hand.length < RIG.hand) s.hand.push(rigHand(s));
   s.bets = []; s.mul = 1; s.loud = false; s.sore = false; s.last = null; s.undo = [];
 }
-function rigSnap(s) { s.undo.push(JSON.stringify({ tape: s.tape, tier: s.tier, seen: s.seen, hand: s.hand, deck: s.deck, fav: s.fav, mul: s.mul, loud: s.loud, sore: s.sore })); }
+function rigSnap(s) { s.undo.push(JSON.stringify({ tape: s.tape, tier: s.tier, g: s.g, p: s.p, hand: s.hand, deck: s.deck, fav: s.fav, mul: s.mul, loud: s.loud, sore: s.sore })); }
 function rigUndo(s) { if (!s.undo.length || s.phase !== 'day') return false; Object.assign(s, JSON.parse(s.undo.pop())); return true; }
 const ONE = { flip, shadow, up: v => (v + 1) % 100, down: v => (v + 99) % 100, twin: v => Math.floor(v / 10) * 11 };
-// Which slots a card would write to if played on slot i, as [slot, number]. Null when it cannot go there.
+// Which slots a card would write to if played on slot i, as [slot, number it would show]. Null when it cannot go there.
 function rigWhat(s, id, i) {
-  const last = s.tape.length - 1, v = s.tape[i];
-  if (!s.seen.includes(i)) return null;
+  const last = s.tape.length - 1, v = s.g[i]?.v;
+  if (v == null) return null;
   if (ONE[id]) return ONE[id](v) === v ? null : [[i, ONE[id](v)]];
   if (id === 'copy') return i < last ? [[i + 1, v]] : null;
   if (id === 'back') return i > 0 ? [[i - 1, v]] : null;
@@ -107,10 +121,12 @@ function rigPlay(s, hi, i) {
   const id = s.hand[hi], c = CARDS[id];
   if (s.phase !== 'day' || !c || c.dead) return false;
   const w = c.aim ? rigWhat(s, id, i) : []; if (!w) return false;
+  if (id === 'peek' && s.off) return false;
   rigSnap(s);
-  w.forEach(([j, v]) => { s.tape[j] = v; if (!s.seen.includes(j)) s.seen.push(j); });
-  if (id === 'extra') { s.tape.splice(i + 1, 0, s.tape[i]); s.tier.splice(i, 0, s.tier[i]); s.seen = s.seen.map(j => j > i ? j + 1 : j); s.seen.push(i + 1); }
-  if (id === 'peek') { rigLeak(s, 3, 1); s.undo = []; }
+  // The card changes the real result, whatever the bot said it was
+  if (c.aim) { const real = ONE[id] ? ONE[id](s.tape[i]) : s.tape[i], o = s.g[i].o; w.forEach(([j, v]) => { s.tape[j] = real; s.g[j] = { v, o }; }); }
+  if (id === 'extra') { s.tape.splice(i + 1, 0, s.tape[i]); s.tier.splice(i, 0, s.tier[i]); const g = {}; for (const j in s.g) g[+j > i ? +j + 1 : j] = s.g[j]; g[i + 1] = { ...s.g[i] }; s.g = g; }
+  if (id === 'peek') { rigTrain(s, 0.1); rigGuess(s, 2, Math.max(0.2, rigSkill(nights(s))) + 0.1); s.undo = []; }
   if (id === 'tea') s.mul *= 1.25;
   if (id === 'mouth') { s.mul *= 2; s.loud = true; }
   if (id === 'sore') s.sore = true;
@@ -119,7 +135,7 @@ function rigPlay(s, hi, i) {
   s.hand.splice(hi, 1); return true;
 }
 function rigSwap(s, hi) { if (s.fav < 1 || s.phase !== 'day') return false; s.fav--; s.hand[hi] = rigHand(s); s.undo = []; return true; }
-function rigAsk(s) { if (s.fav < 2 || s.phase !== 'day' || !rigHid(s, 1).length) return false; s.fav -= 2; rigLeak(s, RIG.ask, 1); s.undo = []; return true; }
+function rigAsk(s) { if (s.fav < 2 || s.phase !== 'day' || s.off || !s.p.length || s.p.every(p => p >= 0.9)) return false; s.fav -= 2; rigTrain(s, 0.1); s.undo = []; return true; }
 const rigStaked = s => s.bets.reduce((a, b) => a + b.amt, 0);
 function rigBet(s, n, amt) {
   if (s.phase !== 'day') return false;
@@ -131,6 +147,11 @@ function rigBet(s, n, amt) {
 }
 // Hits on n among the given slots, and what they return per unit staked
 const rigHits = (s, n, up = s.tape.keys()) => { let h = 0, x = 0; for (const i of up) if (s.tape[i] === n) { h++; x += PAYS[s.tier[i]]; } return { h, x: x * s.mul }; };
+// What the predictions promise for number n: p the chance of any hit, x the return if every one is right, sure when it all hangs on one prediction
+function rigOdds(s, n) {
+  const m = {}; for (const i in s.g) if (s.g[i].v === n) m[s.g[i].o] = (m[s.g[i].o] || 0) + PAYS[s.tier[i]] * s.mul;
+  const o = Object.keys(m); return { p: 1 - o.reduce((a, k) => a * (1 - s.p[k]), 1), x: o.reduce((a, k) => a + m[k], 0), ev: o.reduce((a, k) => a + m[k] * s.p[k], 0), n: o.length };
+}
 function rigDraw(s) {
   if (s.phase !== 'day') return false;
   const st = rigStaked(s); let win = 0, back = 0;
@@ -291,5 +312,5 @@ function boardDraw(s) {
 }
 function boardNext(s) { if (s.phase !== 'result' || s.over) return false; tick(s); boardDay(s); return true; }
 
-globalThis.Core = { owned, rnd, ri, TIERS, SLOT_TIER, READ, DREAMS, flip, shadow, dreamNum, side, ring, CARDS, RIG, rigNew, rigPlay, rigUndo, rigSwap, rigAsk, rigBet, rigStaked, rigHits, rigWhat, rigHid, rigFix, PAYS, rigDraw, rigNext, FOLK, PERKS, BOOK, bookNew, bookAct, owed, dePay, coverCost, bookCover, bookDraw, bookNext, has, TILES, BOARD, boardNew, price, boardBuy, boardRoll, boardMove, boardLamp, boardDraw, boardNext };
+globalThis.Core = { owned, rnd, ri, TIERS, SLOT_TIER, READ, DREAMS, flip, shadow, dreamNum, side, ring, CARDS, RIG, rigNew, rigPlay, rigUndo, rigSwap, rigAsk, rigBet, rigStaked, rigHits, rigWhat, rigFix, rigSkill, rigOdds, nights, PAYS, rigDraw, rigNext, FOLK, PERKS, BOOK, bookNew, bookAct, owed, dePay, coverCost, bookCover, bookDraw, bookNext, has, TILES, BOARD, boardNew, price, boardBuy, boardRoll, boardMove, boardLamp, boardDraw, boardNext };
 })();
