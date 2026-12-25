@@ -7,15 +7,16 @@ const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = r
 
 /* ---------- tuning: change these first ---------- */
 const RULES = {
-  dice: 2,          // dice rolled each turn
+  dice: 1,          // dice rolled each turn
   copies: 3,        // copies of each part in its pile
-  rough: 3,         // steps to enter water or rock without the right limbs (1 with them)
+  rough: 3,         // steps to enter water or rock without the right limbs (1 with them). Too few left: you stop before it
+  graze: 1,         // extra steps from food for the Big appetite head
   food: 3,          // extra steps from food your head can eat
-  foodM: 5,         // the same, for a medium body
-  bite: 3,          // steps lost on the next turn
-  poison: 2,        // steps lost per turn
+  foodM: 4,         // the same, for a medium body
+  bite: 2,          // steps lost on the next turn
+  poison: 1,        // steps lost per turn
   poisonTurns: 3,
-  ram: 4,           // spaces pushed back
+  ram: 3,           // spaces pushed back
 };
 const PARTS = ['head', 'body', 'front', 'hind'];
 const PART_NAME = { head: 'Head', body: 'Body', front: 'Front limbs', hind: 'Hind limbs' };
@@ -25,7 +26,7 @@ const SKILL = { swim: 'Swim', climb: 'Climb', air: 'Cross gaps' };
 /* ---------- animals ---------- */
 // head: eats + one ability. body: size. limbs: steps + skills.
 const ANIMALS = {
-  cheetah:  { n: 'Cheetah',  head: { eats: ['meat'], ab: 'bite' },            body: 'M', front: { n: 'Sprinting legs', sp: 2, sk: [] },              hind: { n: 'Sprinting legs', sp: 3, sk: [] } },
+  cheetah:  { n: 'Cheetah',  head: { eats: ['meat'], ab: 'bite' },            body: 'M', front: { n: 'Sprinting legs', sp: 2, sk: [] },              hind: { n: 'Sprinting legs', sp: 2, sk: [] } },
   eagle:    { n: 'Eagle',    head: { eats: ['meat'], ab: 'eye' },             body: 'S', front: { n: 'Wings', sp: 1, sk: ['air'] },                  hind: { n: 'Talons', sp: 1, sk: ['climb'] } },
   croc:     { n: 'Crocodile', head: { eats: ['meat'], ab: 'bite' },           body: 'L', front: { n: 'Paddle legs', sp: 1, sk: ['swim'] },           hind: { n: 'Paddle legs', sp: 1, sk: ['swim'] } },
   snake:    { n: 'Snake',    head: { eats: ['meat'], ab: 'poison' },          body: 'S', front: { n: 'Coil', sp: 0, sk: ['swim', 'climb'] },         hind: { n: 'Rattle coil', sp: 0, sk: ['swim', 'climb'] } },
@@ -40,23 +41,23 @@ const ABILITY = {
   poison: { n: 'Poison', s: `Slows close rivals for ${RULES.poisonTurns} turns`, t: `Rivals beside you lose ${RULES.poison} steps for ${RULES.poisonTurns} turns` },
   ram:    { n: 'Ram', s: `Knocks close rivals back ${RULES.ram}`, t: `Rivals beside you go back ${RULES.ram} spaces` },
   eye:    { n: 'Sharp eyes', s: 'Bonus draws show 2 cards', t: 'Bonus draws show 2 cards. Keep the one you want' },
-  graze:  { n: 'Big appetite', t: 'Food gives 2 more steps' },
+  graze:  { n: 'Big appetite', t: `Food gives ${RULES.graze} more step` },
   trunk:  { n: 'Trunk', t: 'Reaches food one space away' },
   tongue: { n: 'Long tongue', t: 'Eats fruit and meat' },
 };
 
-/* ---------- the board: a loop of 24 spaces with three shortcuts ---------- */
+/* ---------- the board: a loop of 32 spaces with three shortcuts ---------- */
 // t = terrain (grass, water, rock, gap). k = what happens when you stop there.
-const LOOP = ['start', '', 'fruit', '', '~', 'head', 'lab', 'meat', '^', '', 'body', '^', 'lab', 'front', 'fruit', '', '~', 'meat', 'lab', 'hind', '^', '', 'fruit', 'meat'];
+const LOOP = ['start', '', 'fruit', 'head', '', 'meat', '~', 'fruit', 'lab', 'body', '^', 'meat', '', 'fruit', 'front', '^', 'lab', 'meat', '~', 'hind', '', 'fruit', '^', 'meat', 'lab', 'head', '~', 'fruit', '', 'body', 'meat', ''];
 const N = {}, SIZE_LOOP = LOOP.length;
 LOOP.forEach((k, i) => {
-  const [x, y] = i <= 6 ? [6 - i, 6] : i <= 12 ? [0, 12 - i] : i <= 18 ? [i - 12, 0] : [6, i - 18];
+  const e = SIZE_LOOP / 4, [x, y] = i <= e ? [e - i, e] : i <= 2 * e ? [0, 2 * e - i] : i <= 3 * e ? [i - 2 * e, 0] : [e, i - 3 * e];
   N[i] = { id: i, x, y, t: k === '~' ? 'water' : k === '^' ? 'rock' : 'grass', k: k === '~' || k === '^' ? '' : k, next: [(i + 1) % SIZE_LOOP], at: i };
 });
 const PATHS = [
-  { n: 'River', from: 3, to: 9, t: 'water', skill: 'swim', id: 'r', at: [[2, 5, ''], [1, 4, 'meat']] },
-  { n: 'Mountain pass', from: 9, to: 15, t: 'rock', skill: 'climb', id: 'm', at: [[1, 2, ''], [2, 1, 'fruit']] },
-  { n: 'Canyon', from: 15, to: 21, t: 'gap', skill: 'air', id: 'c', at: [[4, 1, ''], [5, 2, '']] },
+  { n: 'River', from: 4, to: 12, t: 'water', skill: 'swim', id: 'r', at: [[3, 7, ''], [2, 6, 'meat'], [1, 5, '']] },
+  { n: 'Mountain pass', from: 12, to: 20, t: 'rock', skill: 'climb', id: 'm', at: [[1, 3, ''], [2, 2, 'fruit'], [3, 1, '']] },
+  { n: 'Canyon', from: 20, to: 28, t: 'gap', skill: 'air', id: 'c', at: [[5, 1, ''], [6, 2, ''], [7, 3, '']] },
 ];
 PATHS.forEach(p => p.at.forEach(([x, y, k], i) => {
   const id = p.id + (i + 1), last = i === p.at.length - 1;
@@ -74,7 +75,7 @@ const skills = p => new Set([...ANIMALS[p.parts.front].front.sk, ...ANIMALS[p.pa
 const NEED = { water: 'swim', rock: 'climb', gap: 'air' };
 // Steps to enter a space. Gaps are closed without wings or a jump.
 const cost = (sk, n) => N[n].t === 'grass' || sk.has(NEED[N[n].t]) ? 1 : N[n].t === 'gap' ? Infinity : RULES.rough;
-const boost = p => (size(p) === 'M' ? RULES.foodM : RULES.food) + (head(p).ab === 'graze' ? 2 : 0);
+const boost = p => (size(p) === 'M' ? RULES.foodM : RULES.food) + (head(p).ab === 'graze' ? RULES.graze : 0);
 function best(p) { // the animal this player is closest to
   const c = {}; PARTS.forEach(k => c[p.parts[k]] = (c[p.parts[k]] || 0) + 1);
   const a = Object.keys(c).sort((x, y) => c[y] - c[x])[0]; return { a, n: c[a] };
@@ -83,7 +84,7 @@ function best(p) { // the animal this player is closest to
 /* ---------- setting up ---------- */
 // line: false = win the moment all four parts match. true = then you must also cross START as a whole animal.
 function create(seed, seats, line = false) {
-  const s = { v: 1, line, seed, r: seed | 0, round: 1, turn: 0, deck: {}, up: {}, log: [], over: null };
+  const s = { v: 2, line, seed, r: seed | 0, round: 1, turn: 0, deck: {}, up: {}, log: [], over: null };
   PARTS.forEach(k => { s.deck[k] = shuffle(s, KINDS.flatMap(a => Array(RULES.copies).fill(a))); });
   s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, pos: 0, laps: 0, limp: 0, poison: 0, parts: {} }));
   // Everyone starts as a complete mess: four parts from four different animals.
@@ -135,18 +136,17 @@ function roll(s) {
   s.sum = { die: s.die, speed: speed(p), hurt }; s.steps = Math.max(1, s.die + s.sum.speed - hurt);
   p.limp = 0; if (p.poison) p.poison--; s.phase = 'move'; return true;
 }
-// Every space this player can stop on: { id: { cost, path } }. The next space on the loop is always allowed.
+// Where the roll takes this player: { id: { path } }. All steps are used, so there is one landing space, or one per route at a fork.
 function reach(s) {
-  const p = me(s), sk = skills(p), out = {}, q = [{ id: p.pos, cost: 0, path: [] }];
-  while (q.length) {
-    q.sort((a, b) => a.cost - b.cost); const c = q.shift();
-    N[c.id].next.forEach(n => {
-      const w = c.cost + cost(sk, n); if (w > s.steps || out[n]) return;
-      out[n] = { cost: w, path: [...c.path, n] }; q.push({ id: n, ...out[n] });
-    });
-  }
-  if (!Object.keys(out).length) { const n = N[p.pos].next[0]; out[n] = { cost: s.steps, path: [n] }; }
-  return out;
+  const p = me(s), sk = skills(p), out = {};
+  const walk = (id, left, path) => {
+    const go = N[id].next.filter(n => cost(sk, n) <= left);
+    // A route you cannot afford is not offered while another is open. With none open you stop, but never without moving.
+    if (left > 0 && go.length) return go.forEach(n => walk(n, left - cost(sk, n), [...path, n]));
+    if (!path.length) path = [N[id].next[0]];
+    const end = path[path.length - 1]; if (!out[end]) out[end] = { path };
+  };
+  walk(p.pos, s.steps, []); return out;
 }
 function move(s, id) {
   const r = s.phase === 'move' && reach(s)[id]; if (!r) return false; const p = me(s);
@@ -157,7 +157,6 @@ function move(s, id) {
   if (!s.ate && food(p, id)) { s.ate = true; s.steps = boost(p); note(s, `ate ${food(p, id) === 'fruit' ? 'fruit' : 'meat'} for ${s.steps} more steps`); return true; }
   return go(s);
 }
-function stay(s) { return s.phase === 'move' && s.moved ? go(s) : false; } // turn down a food boost
 function food(p, id) {
   const h = head(p), near = h.ab === 'trunk' ? Object.keys(N).filter(n => beside(id, n)) : [id];
   const f = near.find(n => h.eats.includes(N[n].k)); return f == null ? null : N[f].k;
@@ -210,5 +209,5 @@ function bot(s) { // takes one step of the current turn
   return false;
 }
 
-globalThis.Core = { RULES, PARTS, PART_NAME, SIZE, SKILL, ANIMALS, KINDS, ABILITY, N, PATHS, same, beside, size, head, speed, skills, boost, best, create, me, top, may, mayUp, take, keep, skip, roll, reach, move, stay, food, endTurn, bot, goal };
+globalThis.Core = { RULES, PARTS, PART_NAME, SIZE, SKILL, ANIMALS, KINDS, ABILITY, N, PATHS, SIZE_LOOP, same, beside, size, head, speed, skills, boost, best, create, me, top, may, mayUp, take, keep, skip, roll, reach, move, food, endTurn, bot, goal };
 })();

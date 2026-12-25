@@ -22,7 +22,7 @@ function stat(k, a, sep = ', ') { // sep '<br>' gives one fact per line, short e
 const card = (k, a, ok) => `<div class="card ${ok ? 'ok' : ''}" style="--c:${skin(a)}">${Art.part(k, a)}<div><b>${AN[a].n}</b>${stat(k, a, '<br>')}</div></div>`;
 
 /* ---------- board ---------- */
-const U = 130, px = n => [C.N[n].x * U + U / 2 + 5, C.N[n].y * U + U / 2 + 5];
+const U = 130, BOX = (C.SIZE_LOOP / 4 + 1) * U + 10, px = n => [C.N[n].x * U + U / 2 + 5, C.N[n].y * U + U / 2 + 5];
 const GROUND = { grass: ['#bfe59a', '#9fd077'], water: ['#5cc0ee', '#2f93c9'], rock: ['#c9b8a8', '#96816f'], gap: ['#6a4a86', '#3f2a57'] };
 const inset = (svg, x, y, w, h) => svg.replace(/<svg class="\w+"/, `<svg x="${x}" y="${y}" width="${w}" height="${h}"`);
 const wave = (x, y) => `<path d="M${x - 14},${y} q7,-7 14,0 t14,0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`;
@@ -38,20 +38,23 @@ function mark(k, x, y) {
   if (k === 'lab') return g(Art.flask, 1.35); return C.PARTS.includes(k) ? g(Art.sign(k), 1.5) : '';
 }
 const SPOT = { start: 'Start and finish. Pass it for a bonus draw', lab: 'Lab: draw from any pile', fruit: 'Fruit', meat: 'Meat', '': '' };
+const land = n => { const m = C.N[n], k = m.k; return C.PARTS.includes(k) ? `${low(PN[k])} draw` : k === 'start' ? 'the start line' : k === 'lab' ? 'a lab' : k || { water: 'water', rock: 'rock', gap: 'canyon', grass: 'grass' }[m.t]; };
+// At a fork: the shortcut a route takes, or the main track
+const route = path => C.PATHS.find(q => path.includes(q.id + 1))?.n || 'Main track';
 const label = n => { const m = C.N[n]; return [C.PARTS.includes(m.k) ? `Draw from the ${low(PN[m.k])} pile` : SPOT[m.k], { water: 'water', rock: 'rock', gap: 'gap', grass: m.k ? '' : 'grass' }[m.t]].filter(Boolean).join(', '); };
 let backdrop = '';
 function scenery() {
   if (backdrop) return backdrop;
   const line = pts => 'M' + pts.map(n => px(n).join(',')).join(' L');
   const path = p => line([p.from, ...p.at.map((_, i) => p.id + (i + 1)), p.to]);
-  const [r, m, c] = C.PATHS.map(path), loop = line([...Array(24).keys()]) + 'Z';
+  const [r, m, c] = C.PATHS.map(path), loop = line([...Array(C.SIZE_LOOP).keys()]) + 'Z';
   const st = (d, col, w, more = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${more}/>`;
   const peak = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60,40 L-8,-52 L10,-26 L22,-40 L66,40Z" fill="#a8937f"/><path d="M-8,-52 L10,-26 L2,-18 L-8,-28 L-20,-18 L-24,-24Z" fill="#fff"/></g>`;
   const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="10" width="10" height="22" rx="4" fill="#7a5233"/><circle cy="-6" r="24" fill="#4f9f45"/><circle cx="-8" cy="-12" r="9" fill="#6fbb5a"/></g>`;
-  return backdrop = `<rect width="920" height="920" fill="#7cc65b"/>${st(loop, '#5fa844', 124)}${st(loop, '#e9d7a4', 112)}
+  return backdrop = `<rect width="${BOX}" height="${BOX}" fill="#7cc65b"/>${st(loop, '#5fa844', 124)}${st(loop, '#e9d7a4', 112)}
 ${st(r, '#2f93c9', 116)}${st(r, '#5cc0ee', 100)}${st(m, '#96816f', 104)}${st(c, '#3f2a57', 118)}${st(c, '#523773', 92)}
-${peak(470, 334, .95)}${peak(556, 346, .7)}${tree(720, 752)}${tree(655, 768, .8)}${tree(560, 760, .7)}
-${C.PATHS.map((p, i) => { const [x, y] = [[218, 748], [206, 208], [716, 214]][i]; return `<text x="${x}" y="${y}" text-anchor="middle" font-size="21" fill="${['#0d4a70', '#4a392b', '#fff'][i]}" transform="rotate(${[45, -45, 45][i]} ${x} ${y})">${p.n}</text>`; }).join('')}`;
+${peak(560, 330, 1.25)}${peak(676, 348, .9)}${tree(930, 975, 1.3)}${tree(845, 1000, 1)}${tree(960, 640, 1.1)}${tree(690, 985, .9)}
+${C.PATHS.map((p, i) => { const [x, y] = [[260, 922], [262, 266], [921, 262]][i]; return `<text x="${x}" y="${y}" text-anchor="middle" font-size="27" fill="${['#0d4a70', '#4a392b', '#fff'][i]}" transform="rotate(${[45, -45, 45][i]} ${x} ${y})">${p.n}</text>`; }).join('')}`;
 }
 function boardSvg(g) {
   const human = !C.me(g).bot && !busy, lit = human && g.phase === 'draw', r = human && g.phase === 'move' ? C.reach(g) : {};
@@ -59,12 +62,12 @@ function boardSvg(g) {
     const [x, y] = px(n), m = C.N[n], [f, e] = GROUND[m.t], on = r[n], eat = on && !g.ate && C.food(C.me(g), n);
     return `<g ${on ? `data-a="move" data-v="${n}" role="button" tabindex="0" id="sp-${n}"` : ''} aria-label="${label(n)}"><title>${label(n)}</title><rect x="${x - 57}" y="${y - 57}" width="114" height="114" rx="${isNaN(n) ? 50 : 20}" fill="${m.k === 'start' ? '#fff' : m.k === 'lab' ? '#e3d2f7' : f}" stroke="${m.k === 'start' ? '#2b2340' : m.k === 'lab' ? '#8b4fd0' : e}" stroke-width="5"/>${ground(m.t, x, y)}${mark(m.k, x, y)}${on ? `<rect class="ring" x="${x - 54}" y="${y - 54}" width="108" height="108" rx="${isNaN(n) ? 48 : 18}" fill="#fff2" stroke="${eat ? '#ff7a1a' : '#e0304e'}" stroke-width="9"/>` : ''}</g>`;
   }).join('');
-  const piles = C.PARTS.map((k, i) => {
+  const piles = `<g transform="translate(-46 -73) scale(1.25)">${C.PARTS.map((k, i) => {
     const x = 276 + i * 122, up = C.top(g, k), go = human && C.may(g, k), goUp = human && C.mayUp(g, k);
     return `<g><g ${lit && !go ? 'opacity=".3"' : ''} ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
 <g ${lit && !goUp ? 'opacity=".3"' : ''} ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g></g>`;
-  }).join('');
-  return `<svg id="board" viewBox="0 0 920 920" role="group" aria-label="Race board">${scenery()}${spots}<text x="578" y="694" text-anchor="middle" font-size="21" fill="#23451a">Finish a lap to take a face-up card</text>${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="920" height="920" fill="#17122b"/>${piles}` : ''}</svg>`;
+  }).join('')}</g>`;
+  return `<svg id="board" viewBox="0 0 ${BOX} ${BOX}" role="group" aria-label="Race board">${scenery()}${spots}<text x="660" y="806" text-anchor="middle" font-size="26" fill="#23451a">Finish a lap to take a face-up card</text>${Object.values(r).map(o => `<path d="M${[C.me(g).pos, ...o.path].map(n => px(n).join(',')).join(' L')}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 24"/>`).join('')}${lit ? '' : piles}<g id="tokens">${tokens(g)}</g>${lit ? `<rect class="dim" width="${BOX}" height="${BOX}" fill="#17122b"/>${piles}` : ''}</svg>`;
 }
 function tokens(g) {
   const where = g.players.map(p => hop && hop.who === p.i ? hop.at : p.pos);
@@ -92,10 +95,12 @@ function action(g) {
     const old = p.parts[part], on = C.PARTS.filter(k => p.parts[k] === old).length;
     return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<div class="pick">${cards.map((a, i) => a === old || cards.indexOf(a) < i ? '' : opt(a, i)).join('')}<button id="toss" data-a="keep" data-v="no">${Art.pic(p.parts)}<b class="go">${cards.every(a => a === old) ? "Same as yours, carry on" : "Stay as you are"}</b><small>${stat(part, old, '<br>')}</small><small><b>${on > 1 ? `Keeps ${on} of 4 ${low(AN[old].n)}` : 'No match'}</b></small></button></div>`);
   }
-  if (g.phase === 'roll') { const hurt = p.limp + (p.poison ? C.RULES.poison : 0); return wrap('Roll and run', `<p class="mute">Two dice ${signed(C.speed(p))} from your body and limbs${hurt ? `, −${hurt} because you are ${[p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(' and ')}` : ''}.</p><div class="row"><button class="btn" id="roll" data-a="roll">Roll the dice</button></div>`); }
-  if (g.phase === 'move') return g.moved
-    ? wrap(`Yum. ${g.steps} more steps`, `<div class="row"><span style="flex:1 1 180px">Pick a glowing space.</span><button class="chip" id="stay" data-a="stay">Stay here</button></div>`)
-    : wrap(`${g.steps} step${g.steps === 1 ? '' : 's'}`, `<div class="row">${Art.dice(g.dice)}<span style="flex:1 1 180px">${g.die} rolled, ${signed(g.sum.speed)} from your parts${g.sum.hurt ? `, −${g.sum.hurt} from attacks` : ''}. Stop on any glowing space.</span></div>`);
+  if (g.phase === 'roll') { const hurt = p.limp + (p.poison ? C.RULES.poison : 0); return wrap('Roll and run', `<p class="mute">One die ${signed(C.speed(p))} from your body and limbs${hurt ? `, −${hurt} because you are ${[p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(' and ')}` : ''}.</p><div class="row"><button class="btn" id="roll" data-a="roll">Roll the die</button></div>`); }
+  if (g.phase === 'move') {
+    const r = Object.entries(C.reach(g)), fork = r.length > 1, title = g.moved ? `Yum. ${g.steps} more steps` : `${g.steps} step${g.steps === 1 ? '' : 's'}`;
+    const sum = g.moved ? '' : `${g.die} rolled${g.sum.speed ? `, ${signed(g.sum.speed)} from your parts` : ''}${g.sum.hurt ? `, −${g.sum.hurt} from attacks` : ''}. `;
+    return wrap(fork ? `${title}. Which way?` : title, `<div class="row">${g.moved ? '' : Art.dice(g.dice)}<span style="flex:1 1 180px">${sum}${fork ? '' : `You land on ${land(r[0][0])}.`}</span></div>${fork ? `<div class="row">${r.map(([n, o]) => `<button class="chip" id="go-${n}" data-a="move" data-v="${n}">${route(o.path)}: ${land(n)}</button>`).join('')}</div>` : ''}`);
+  }
   return wrap('Turn over', '');
 }
 function mat(g, p) {
@@ -113,10 +118,10 @@ const logs = g => `<section class="paper"><h3 style="margin-bottom:6px">What hap
 function help(line) {
   return `<details class="paper help" id="help" style="margin-top:16px" ${ui.help ? 'open' : ''}><summary>How to play</summary><ul>
 <li>Your animal is four cards: head, body, front limbs and hind limbs. <b>Collect four of the same animal${line ? ', then cross the start line as that animal, to win' : ' to win'}.</b></li>
-<li>Each turn, draw from one of the four piles. Attach the new part or toss it. Then roll two dice and run.</li>
-<li>You can stop on any space you can reach. A space with a part on it, or a lab, gives another draw.</li>
+<li>Each turn, draw from one of the four piles. Attach the new part or toss it. Then roll one die, add your speed and run exactly that far.</li>
+<li>The roll decides where you land. You only choose the way at a fork. A space with a part on it, or a lab, gives another draw.</li>
 <li>Every lap gives a bonus draw, and only that one can take a face-up card.</li>
-<li>Water and rock cost ${C.RULES.rough} steps to enter, or 1 if you can swim or climb. The canyon needs wings or a jump.</li>
+<li>Water and rock cost ${C.RULES.rough} steps to enter, or 1 if you can swim or climb. Without enough steps left, you stop in front of it. The canyon needs wings or a jump.</li>
 <li>Food your head can eat gives more steps at once, one time per turn.</li>
 <li>Biting, poisonous and ramming heads hit rivals on your space or one space away when you stop. Large bodies shrug it off.</li></ul>
 <div class="scroll"><table><tr><th>Animal</th>${C.PARTS.map(k => `<th>${PN[k]}</th>`).join('')}</tr>${C.KINDS.map(a => `<tr><td><b>${AN[a].n}</b></td>${C.PARTS.map(k => `<td>${stat(k, a)}</td>`).join('')}</tr>`).join('')}</table></div>
@@ -152,6 +157,7 @@ function flow() {
   save(); render(); const g = S.g; clearTimeout(timer); if (!g || g.phase === 'over') { if (g) $('#say').textContent = `${g.players[g.over.who].name} wins`; return; }
   const p = C.me(g), l = g.log.at(-1); if (l) $('#say').textContent = `${g.players[l.who].name} ${l.t}`;
   if (g.phase === 'done') return later(() => { ui.from = g.log.length; ui.seen = g.log.length; C.endTurn(g); flow(); }, p.bot ? wait() : 700);
+  if (g.phase === 'move' && !p.bot) { const r = Object.keys(C.reach(g)); if (r.length === 1) return later(() => { const from = p.pos; if (C.move(g, r[0])) run(g, p, from); }, 900); return; }
   if (p.bot) later(() => { const from = p.pos, was = g.phase; C.bot(g); ui.seen = g.log.length; was === 'move' ? run(g, p, from) : flow(); }, wait() * (g.phase === 'keep' ? .5 : 1));
 }
 const wait = () => S.fast ? 160 : 750;
@@ -175,7 +181,7 @@ const act = {
   fast() { S.fast = !S.fast; save(); render(); },
 };
 const play = { // only on a human turn
-  deck: (g, v) => C.take(g, v, 'deck'), up: (g, v) => C.take(g, v, 'up'), skip: g => C.skip(g), keep: (g, v) => C.keep(g, v === 'no' ? null : +v), roll: g => C.roll(g), stay: g => C.stay(g),
+  deck: (g, v) => C.take(g, v, 'deck'), up: (g, v) => C.take(g, v, 'up'), skip: g => C.skip(g), keep: (g, v) => C.keep(g, v === 'no' ? null : +v), roll: g => C.roll(g),
 };
 function press(b) {
   const { a, v } = b.dataset, g = S.g; if (act[a]) return act[a](v);
@@ -185,7 +191,7 @@ function press(b) {
 }
 function boot() {
   const start = d => {
-    S = { ...S, ...load(), ...(d?.S || {}) }; flow();
+    S = { ...S, ...load(), ...(d?.S || {}) }; if (S.g && S.g.v !== 2) S.g = null; /* races from the old, smaller map */ flow();
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) press(b); });
     document.addEventListener('keydown', e => { const b = e.target.closest?.('g[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(b); } });
     document.addEventListener('toggle', e => { if (e.target.id === 'help') ui.help = e.target.open; }, true);
