@@ -5,7 +5,7 @@ const GROUND = { grass: ['#58b04c', '#94633f'], sand: ['#f4cd6c', '#dba44b'], mu
 const RIVAL = ['#ffd93b', '#ff8f7a', '#7fd6c2', '#c9a6f0'];
 const deal = () => C.randomBuild({ r: Math.random() * 1e9 | 0 });
 const START = { build: deal(), track: 'green', mute: false, best: {} };
-let S = { ...START }, w = null, raf = 0, last = 0, acc = 0, cam = { x: 0, y: 0 }, bits = [], texts = [], shake = 0, ended = 0, sub = '';
+let S = { ...START }, w = null, raf = 0, last = 0, acc = 0, cam = { x: 0, y: 0, lead: 0 }, bits = [], texts = [], shake = 0, ended = 0, sub = '';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
 const okBuild = b => b && C.SLOTS.every(s => C.ANIMALS.includes(b[s]));
 try { const d = JSON.parse(localStorage.getItem('patchwork-derby-1')); if (d) S = { ...START, ...d, build: START.build }; } catch {}
@@ -49,7 +49,7 @@ const held = { l: 0, r: 0, u: 0, d: 0, act: 0 };
 function start() {
   wake(); const seed = (Date.now() ^ Math.random() * 1e9) | 0, s = { r: seed };
   w = C.newRace(C.makeTrack(S.track, seed), [S.build, C.randomBuild(s), C.randomBuild(s), C.randomBuild(s)], { seed });
-  bits = []; texts = []; ended = 0; shake = 0; sub = ''; for (const k in held) held[k] = 0; cam = { x: w.racers[0].x + 150, y: -120 };
+  bits = []; texts = []; ended = 0; shake = 0; sub = ''; for (const k in held) held[k] = 0; cam = { x: w.racers[0].x + 150, y: -120, lead: 0 };
   $('#garage').hidden = true; $('#run').hidden = false; $('#done').hidden = true; hudKey = ''; document.activeElement?.blur(); mute();
   cancelAnimationFrame(raf); last = performance.now(); acc = 0; raf = requestAnimationFrame(frame);
 }
@@ -79,13 +79,20 @@ function events() {
 function frame(now) {
   raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now;
   if ($('#done').hidden) {
-    Object.assign(w.racers[0].in, held); const t0 = w.t; acc += dt; while (acc >= C.STEP) { C.step(w); acc -= C.STEP; }
+    Object.assign(w.racers[0].in, held); const t0 = w.t; acc += dt; while (acc >= C.STEP) { for (const o of movers()) { o.px = o.x; o.py = o.y; o.pa = o.a; o.pg = o.gait; } C.step(w); acc -= C.STEP; }
     if (w.t < 0 && Math.ceil(-t0) !== Math.ceil(-w.t) || t0 < 0 && w.t >= 0) blip(w.t >= 0 ? 880 : 440, w.t >= 0 ? 880 : 440, w.t >= 0 ? .35 : .15, 'triangle', .15);
     events(); if (ended && (ended -= dt) <= 0) results();
   }
   for (const b of bits) { b.t -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 420 * dt; } bits = bits.filter(b => b.t > 0);
   for (const q of texts) { q.t -= dt; q.y -= 34 * dt; } texts = texts.filter(q => q.t > 0); shake = Math.max(0, shake - dt * 30);
-  draw(dt); hud();
+  between(acc / C.STEP, () => draw(dt)); hud();
+}
+// The physics ticks 240 times a second, which never lines up exactly with the screen. Draw everything
+// part way between the last two ticks, or the world visibly stutters as the camera moves.
+const movers = () => [...w.racers, ...w.track.rocks, ...w.shots];
+function between(k, fn) {
+  const kept = []; for (const o of movers()) { if (o.px === undefined || Math.abs(o.x - o.px) > 60) continue; kept.push([o, o.x, o.y, o.a, o.gait]); o.x = o.px + (o.x - o.px) * k; o.y = o.py + (o.y - o.py) * k; if (o.a !== undefined) o.a = o.pa + (o.a - o.pa) * k; if (o.gait !== undefined) o.gait = o.pg + (o.gait - o.pg) * k; }
+  fn(); for (const [o, x, y, a, g] of kept) { o.x = x; o.y = y; if (a !== undefined) o.a = a; if (g !== undefined) o.gait = g; }
 }
 const ord = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th');
 let hudKey = '';
@@ -112,7 +119,7 @@ function results() {
 
 /* ---------- scenery ---------- */
 function skyAt(x, key) { const Z = w.track.zones; let i = Z.findIndex(z => x < z.x1); if (i < 0) i = Z.length - 1; const z = Z[i], n = Z[i + 1], k = n ? clamp((x - z.x1 + 500) / 500, 0, 1) : 0; return n && k ? Art.mix(C.CHUNKS[z.c][key], C.CHUNKS[n.c][key], Math.round(k * 20) / 20) : C.CHUNKS[z.c][key]; }
-function hillsLayer(x, W, H, col, f, amp, base, len) { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); for (let q = 0; q <= W + 24; q += 24) { const u = (q + cam.x * f) / len; x.lineTo(q, base - (Math.sin(u) + Math.sin(u * 2.3 + 1) * .5 + 1.2) * amp); } x.lineTo(W + 24, H); x.fill(); }
+function hillsLayer(x, W, H, col, f, amp, base, len) { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); const off = cam.x * f, s0 = Math.floor(off / 12) * 12 - off; for (let q = s0 - 12; q <= W + 24; q += 12) { const u = (q + off) / len; x.lineTo(q, base - (Math.sin(u) + Math.sin(u * 2.3 + 1) * .5 + 1.2) * amp); } x.lineTo(W + 24, H); x.fill(); }
 function strokeTop(x, pts, col, wd) { x.lineCap = 'butt'; x.lineJoin = 'round'; for (const [lw, s, o] of [[wd + 5, INK, 0], [wd, col, 0]]) { x.lineWidth = lw; x.strokeStyle = s; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b + wd / 2 + 1 + o) : x.moveTo(a, b + wd / 2 + 1 + o)); x.stroke(); } }
 function deco(x, d) {
   const y = d.y, v = d.v, s = .8 + d.k * .6; x.save(); x.translate(d.x, y + 3); x.scale(s, s);
@@ -138,7 +145,8 @@ function platTop(x, P) {
 }
 function draw(dt) {
   const [x, W, H] = fit($('#view')), T = w.track, me = w.racers[0], z = clamp(Math.min(H / 640, W / 980), .52, 1.7), vw = W / z, vh = H / z, t = Math.max(0, w.t + 3);
-  const tx = me.x + vw * (vw < 800 ? .16 : .2) + clamp(me.vx * .16, -60, 90), ty = me.y - vh * (touch ? -.02 : .06); cam.x += (tx - cam.x) * Math.min(1, dt * 6); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
+  cam.lead += (clamp(me.vx * .16, -60, 90) - cam.lead) * (1 - Math.exp(-dt * 2.5)); // eased, so bumps underfoot do not shake the view
+  const tx = me.x + vw * (vw < 800 ? .16 : .2) + cam.lead, ty = me.y - vh * (touch ? -.02 : .06); cam.x += (tx - cam.x) * (1 - Math.exp(-dt * 6)); cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 5));
   const sx = cam.x - vw / 2, sy = cam.y - vh / 2, L = sx - 80, R = sx + vw + 80, seen = (a, b) => b > L && a < R;
   const sky = skyAt(cam.x, 'sky'), far = skyAt(cam.x, 'far'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
   x.fillStyle = '#fff6c9'; x.beginPath(); x.arc(W * .8, H * .2, 52 * z, 0, TAU); x.fill(); x.fillStyle = Art.mix(sky, '#ffffff', .65); for (let i = 0; i < 6; i++) { const q = ((i * 390 - cam.x * .08) % (W + 400) + W + 400) % (W + 400) - 200, y = H * (.1 + (i * 37 % 24) / 100); for (const [a, b, c, d] of [[0, 0, 62, 17], [26, -13, 32, 19], [-20, -9, 26, 15]]) { x.beginPath(); x.ellipse(q + a, y + b, c, d, 0, 0, TAU); x.fill(); } }
@@ -162,7 +170,7 @@ function draw(dt) {
   for (const p of w.peels) Art.peel(x, p.x, p.y);
   for (const r of [...w.racers].reverse()) if (r.x > L - 60 && r.x < R + 60) racer(x, r, t);
   for (const p of w.shots) { Art.oval(x, p.x, p.y, 9, 6, 0, '#8fd14a', 2.6); Art.oval(x, p.x - 14, p.y + 2, 4, 3, 0, '#8fd14a', 2); }
-  for (const q of T.water) if (seen(q.x0, q.x1)) { x.save(); x.beginPath(); x.moveTo(Math.max(q.x0, L), q.y); for (let a = Math.max(q.x0, L); a <= Math.min(q.x1, R); a += 14) x.lineTo(a, Math.min(q.y + Math.sin(a * .035 + t * 3) * 3, C.surfY(G, a))); for (let a = Math.min(q.x1, R); a >= Math.max(q.x0, L); a -= 14) x.lineTo(a, Math.max(q.y, C.surfY(G, a))); x.closePath(); x.fillStyle = '#3f9fd06a'; x.fill(); x.restore(); x.strokeStyle = '#e8f8ff'; x.lineWidth = 4; x.beginPath(); let on = 0; for (let a = Math.max(q.x0, L); a <= Math.min(q.x1, R); a += 14) { if (C.surfY(G, a) < q.y) { on = 0; continue; } const y = q.y + Math.sin(a * .035 + t * 3) * 3; on ? x.lineTo(a, y) : x.moveTo(a, y); on = 1; } x.stroke(); }
+  for (const q of T.water) if (seen(q.x0, q.x1)) { x.save(); const wl = Math.max(q.x0, Math.floor(L / 14) * 14); x.beginPath(); x.moveTo(wl, q.y); for (let a = wl; a <= Math.min(q.x1, Math.ceil(R / 14) * 14); a += 14) x.lineTo(a, Math.min(q.y + Math.sin(a * .035 + t * 3) * 3, C.surfY(G, a))); const wr = Math.min(q.x1, Math.ceil(R / 14) * 14); for (let a = wr; a >= wl; a -= 14) x.lineTo(a, Math.max(q.y, C.surfY(G, a))); x.closePath(); x.fillStyle = '#3f9fd06a'; x.fill(); x.restore(); x.strokeStyle = '#e8f8ff'; x.lineWidth = 4; x.beginPath(); let on = 0; for (let a = wl; a <= Math.min(q.x1, Math.ceil(R / 14) * 14); a += 14) { if (C.surfY(G, a) < q.y) { on = 0; continue; } const y = q.y + Math.sin(a * .035 + t * 3) * 3; on ? x.lineTo(a, y) : x.moveTo(a, y); on = 1; } x.stroke(); }
   for (const b of bits) { x.globalAlpha = clamp(b.t * 3, 0, 1); x.fillStyle = b.col; x.beginPath(); x.arc(b.x, b.y, b.r, 0, TAU); x.fill(); } x.globalAlpha = 1;
   x.textAlign = 'center'; x.lineJoin = 'round'; for (const q of texts) { x.globalAlpha = clamp(q.t * 3, 0, 1); x.font = '400 25px "Lilita One",sans-serif'; x.lineWidth = 7; x.strokeStyle = INK; x.strokeText(q.s, q.x, q.y); x.fillStyle = q.col; x.fillText(q.s, q.x, q.y); } x.globalAlpha = 1; x.restore();
   map(x, W, H);
