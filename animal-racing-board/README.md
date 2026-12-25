@@ -1,0 +1,28 @@
+# Mix-up Derby (animal racing, board game direction)
+
+Open `index.html` in a browser. There is nothing to build or install.
+
+One to four players, any seat can be a human or a bot. Your animal is four cards: head, body, front limbs, hind limbs. First to hold four parts of the same animal wins.
+
+## A turn
+
+1. Draw from one of the four piles. Attach the part or toss it.
+2. Roll two dice, add your speed, and stop on any space you can reach.
+3. Take what the space gives: food for more steps, or another draw.
+
+Finishing a lap gives a bonus draw, and only that draw can take a face-up card.
+
+## What each part does
+
+- **Head**: which food gives you a speed boost, plus one ability (bite, poison, ram, trunk and so on).
+- **Body**: size and colour. The whole animal is drawn in the body's colours.
+- **Limbs**: speed, and whether you can swim, climb or cross gaps.
+
+The river, mountain pass and canyon are shortcuts for the right limbs. Each one skips a lab, which is a free draw.
+
+## Files
+
+- `core.js`: all rules and numbers, no drawing. Tuning values are in `RULES` at the top, then `ANIMALS`, `LOOP` and `PATHS`.
+- `art.js`: every animal part as SVG.
+- `app.js`, `style.css`: the page.
+- `sim.js`: bots play thousands of games to check length and balance. `node sim.js [games] [players] [line]`. Add `line` for the "Match, then finish" rule.

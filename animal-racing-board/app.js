@@ -1,0 +1,196 @@
+// The page: start screen, board, player panels. All rules live in core.js.
+const App = (() => {
+const C = Core, KEY = 'mixup-derby-1', { ANIMALS: AN, PART_NAME: PN } = C;
+const LIMBS = ['front', 'hind'], COLOR = ['#e0304e', '#f0a50f', '#8b4fd0', '#0f8a7b'], NAMES = ['Moss', 'Biscuit', 'Dynamo', 'Pickle'];
+let S = { seats: ['you', 'bot', 'bot', 'off'], line: false, fast: false, g: null }, ui = {}, timer = null, busy = false, hop = null;
+const $ = q => document.querySelector(q);
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const low = t => t.toLowerCase();
+const skin = a => Art.SKIN[a][0];
+const signed = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const steps = n => `${signed(n)} step${Math.abs(n) === 1 ? '' : 's'}`;
+
+/* ---------- words for a card ---------- */
+function stat(k, a) {
+  const x = AN[a];
+  if (k === 'head') return `${C.ABILITY[x.head.ab].n}. Eats ${x.head.eats.join(' and ')}`;
+  if (k === 'body') return `${C.SIZE[x.body].n}. ${C.SIZE[x.body].t}`;
+  return [x[k].sp ? steps(x[k].sp) : '', ...x[k].sk.map(s => C.SKILL[s])].filter(Boolean).join(', ');
+}
+const card = (k, a, ok) => `<div class="card ${ok ? 'ok' : ''}" style="--c:${skin(a)}">${Art.part(k, a)}<div><b>${AN[a].n}</b>${stat(k, a)}</div></div>`;
+
+/* ---------- board ---------- */
+const U = 130, px = n => [C.N[n].x * U + U / 2 + 5, C.N[n].y * U + U / 2 + 5];
+const GROUND = { grass: ['#bfe59a', '#9fd077'], water: ['#5cc0ee', '#2f93c9'], rock: ['#c9b8a8', '#96816f'], gap: ['#6a4a86', '#3f2a57'] };
+const inset = (svg, x, y, w, h) => svg.replace(/<svg class="\w+"/, `<svg x="${x}" y="${y}" width="${w}" height="${h}"`);
+const wave = (x, y) => `<path d="M${x - 14},${y} q7,-7 14,0 t14,0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`;
+function ground(t, x, y) { // small marks that say which terrain this is without relying on colour
+  if (t === 'water') return wave(x - 28, y + 38) + wave(x + 22, y - 36);
+  if (t === 'rock') return `<path d="M${x - 50},${y + 48} l18,-26 l14,18 l9,-10 l13,18z" fill="#96816f"/><path d="M${x + 14},${y - 30} l14,-19 l16,19z" fill="#96816f"/>`;
+  if (t === 'gap') return `<path d="M${x - 40},${y - 8} l16,14 l12,-10 l14,16 l14,-14 l20,10" fill="none" stroke="#b79bd6" stroke-width="5" stroke-linejoin="round"/>`;
+  return '';
+}
+function mark(k, x, y) {
+  const g = (d, s) => `<g transform="translate(${x} ${y}) scale(${s})">${d}</g>`;
+  if (k === 'fruit') return g(Art.fruit, 1.35); if (k === 'meat') return g(Art.meat, 1.25); if (k === 'start') return g(Art.flag, 1.5);
+  if (k === 'lab') return g(Art.flask, 1.35); return C.PARTS.includes(k) ? g(Art.sign(k), 1.5) : '';
+}
+const SPOT = { start: 'Start and finish. Pass it for a bonus draw', lab: 'Lab: draw from any pile', fruit: 'Fruit', meat: 'Meat', '': '' };
+const label = n => { const m = C.N[n]; return [C.PARTS.includes(m.k) ? `Draw from the ${low(PN[m.k])} pile` : SPOT[m.k], { water: 'water', rock: 'rock', gap: 'gap', grass: m.k ? '' : 'grass' }[m.t]].filter(Boolean).join(', '); };
+let backdrop = '';
+function scenery() {
+  if (backdrop) return backdrop;
+  const line = pts => 'M' + pts.map(n => px(n).join(',')).join(' L');
+  const path = p => line([p.from, ...p.at.map((_, i) => p.id + (i + 1)), p.to]);
+  const [r, m, c] = C.PATHS.map(path), loop = line([...Array(24).keys()]) + 'Z';
+  const st = (d, col, w, more = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${more}/>`;
+  const peak = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60,40 L-8,-52 L10,-26 L22,-40 L66,40Z" fill="#a8937f"/><path d="M-8,-52 L10,-26 L2,-18 L-8,-28 L-20,-18 L-24,-24Z" fill="#fff"/></g>`;
+  const tree = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="10" width="10" height="22" rx="4" fill="#7a5233"/><circle cy="-6" r="24" fill="#4f9f45"/><circle cx="-8" cy="-12" r="9" fill="#6fbb5a"/></g>`;
+  return backdrop = `<rect width="920" height="920" fill="#7cc65b"/>${st(loop, '#5fa844', 124)}${st(loop, '#e9d7a4', 112)}
+${st(r, '#2f93c9', 116)}${st(r, '#5cc0ee', 100)}${st(m, '#96816f', 104)}${st(c, '#3f2a57', 118)}${st(c, '#523773', 92)}
+${peak(470, 334, .95)}${peak(556, 346, .7)}${tree(720, 752)}${tree(655, 768, .8)}${tree(560, 760, .7)}
+${C.PATHS.map((p, i) => { const [x, y] = [[218, 748], [206, 208], [716, 214]][i]; return `<text x="${x}" y="${y}" text-anchor="middle" font-size="21" fill="${['#0d4a70', '#4a392b', '#fff'][i]}" transform="rotate(${[45, -45, 45][i]} ${x} ${y})">${p.n}</text>`; }).join('')}`;
+}
+function boardSvg(g) {
+  const human = !C.me(g).bot && !busy, r = human && g.phase === 'move' ? C.reach(g) : {};
+  const spots = Object.keys(C.N).map(n => {
+    const [x, y] = px(n), m = C.N[n], [f, e] = GROUND[m.t], on = r[n], eat = on && !g.ate && C.food(C.me(g), n);
+    return `<g ${on ? `data-a="move" data-v="${n}" role="button" tabindex="0" id="sp-${n}"` : ''} aria-label="${label(n)}"><title>${label(n)}</title><rect x="${x - 57}" y="${y - 57}" width="114" height="114" rx="${isNaN(n) ? 50 : 20}" fill="${m.k === 'start' ? '#fff' : m.k === 'lab' ? '#e3d2f7' : f}" stroke="${m.k === 'start' ? '#2b2340' : m.k === 'lab' ? '#8b4fd0' : e}" stroke-width="5"/>${ground(m.t, x, y)}${mark(m.k, x, y)}${on ? `<rect class="ring" x="${x - 54}" y="${y - 54}" width="108" height="108" rx="${isNaN(n) ? 48 : 18}" fill="#fff2" stroke="${eat ? '#ff7a1a' : '#e0304e'}" stroke-width="9"/>` : ''}</g>`;
+  }).join('');
+  const piles = C.PARTS.map((k, i) => {
+    const x = 276 + i * 122, up = C.top(g, k), go = human && C.may(g, k), goUp = human && C.mayUp(g, k), dim = g.phase === 'draw' && human && !go;
+    return `<g opacity="${dim ? .4 : 1}"><g ${go ? `data-a="deck" data-v="${k}" role="button" tabindex="0" id="dk-${k}" aria-label="Draw from the ${low(PN[k])} pile"` : ''}><rect x="${x + 4}" y="402" width="112" height="122" rx="14" fill="#1d1730"/><rect x="${x}" y="394" width="112" height="122" rx="14" fill="#2b2340" stroke="#fff" stroke-width="4"/><g transform="translate(${x + 52} 448) scale(1.42)">${Art.sign(k, '#ffd34d', '#ffffff55')}</g><text x="${x + 56}" y="503" text-anchor="middle" font-size="19" fill="#fff">${PN[k].replace(' limbs', '')}</text>${go ? `<rect class="ring" x="${x - 3}" y="391" width="118" height="128" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g>
+<g ${goUp ? `data-a="up" data-v="${k}" role="button" tabindex="0" id="up-${k}" aria-label="Take the face-up ${up ? AN[up].n : ''} ${low(PN[k])}"` : ''}><rect x="${x}" y="534" width="112" height="126" rx="14" fill="${up ? skin(up) : '#0001'}" stroke="#fff" stroke-width="4" ${up ? '' : 'stroke-dasharray="8 8"'}/>${up ? `<rect x="${x + 8}" y="542" width="96" height="110" rx="8" fill="#fffdf6"/>${inset(Art.part(k, up), x + 14, 546, 84, 76)}<text x="${x + 56}" y="643" text-anchor="middle" font-size="${AN[up].n.length > 8 ? 15.5 : AN[up].n.length > 7 ? 17 : 19}" fill="#2b2340">${AN[up].n}</text>` : ''}${goUp ? `<rect class="ring" x="${x - 3}" y="531" width="118" height="132" rx="16" fill="none" stroke="#ffd34d" stroke-width="9"/>` : ''}</g></g>`;
+  }).join('');
+  return `<svg id="board" viewBox="0 0 920 920" role="group" aria-label="Race board">${scenery()}${spots}<text x="578" y="694" text-anchor="middle" font-size="21" fill="#23451a">Finish a lap to take a face-up card</text>${piles}<g id="tokens">${tokens(g)}</g></svg>`;
+}
+function tokens(g) {
+  const where = g.players.map(p => hop && hop.who === p.i ? hop.at : p.pos);
+  return g.players.map((p, i) => i).sort((a, b) => (a === g.turn) - (b === g.turn)).map(i => {
+    const p = g.players[i], mates = where.map((w, j) => C.same(w, where[i]) ? j : -1).filter(j => j >= 0), k = mates.indexOf(i), n = mates.length;
+    const [x, y] = px(where[i]), dx = n === 1 ? 0 : (k % 2 ? 30 : -30), dy = n === 1 ? 6 : n === 2 ? 6 : (k < 2 ? -22 : 30), s = n === 1 ? .36 : .25;
+    return `<g transform="translate(${x + dx} ${y + dy})" style="pointer-events:none"><ellipse cy="${n === 1 ? 26 : 16}" rx="${n === 1 ? 46 : 30}" ry="${n === 1 ? 17 : 11}" fill="${COLOR[i]}" stroke="#fff" stroke-width="${i === g.turn ? 6 : 3}"/><g transform="translate(0 ${n === 1 ? 27 : 17})">${Art.animal(p.parts, s)}</g></g>`;
+  }).join('');
+}
+
+/* ---------- panels ---------- */
+const WHY = { turn: 'Draw a part', lap: 'Lap finished: bonus draw', lab: 'The lab: bonus draw', space: 'Bonus draw' };
+function action(g) {
+  const p = C.me(g), wrap = (h, b) => `<section class="paper act" style="--pc:${COLOR[g.turn]}"><h2>${h}</h2>${b}</section>`;
+  if (g.phase === 'over') { const w = g.players[g.over.who]; return `<section class="paper act end" style="--pc:${COLOR[w.i]}">${Art.pic(w.parts)}<h2>${w.name === 'You' ? 'You win' : w.name + ' wins'} with a whole ${low(AN[g.over.a].n)}</h2><button class="btn" id="again" data-a="again">Play again</button></section>`; }
+  const turn = p.name === 'You' ? 'Your turn' : `${p.name}'s turn`;
+  if (p.bot || busy) { const l = g.log.filter(l => l.who === g.turn).at(-1); return wrap(p.bot ? turn : 'Off you go', `<div class="row">${g.phase !== 'draw' && g.moved || g.phase === 'move' ? Art.dice(g.dice) : ''}<span>${p.bot && l && (ui.from ?? 0) < ui.seen ? `${p.name} ${l.t}.` : p.bot ? 'Thinking it over.' : ''}</span></div>`); }
+  if (g.phase === 'draw') {
+    const d = g.draws[0], t = d.part ? `Tap the glowing ${low(PN[d.part])} pile.` : d.why === 'lap' ? 'Tap a glowing pile, or take one of the face-up cards.' : 'Tap one of the four glowing piles on the board.';
+    return wrap(d.why === 'turn' ? `${turn}: draw a part` : WHY[d.why], `<div class="row"><span style="flex:1 1 200px">${t}</span><button class="chip" id="skip" data-a="skip">Skip this draw</button></div>`);
+  }
+  if (g.phase === 'keep') {
+    const { part, cards } = g.drawn, b = C.best(p), opt = (a, i) => { const parts = { ...p.parts, [part]: a }, n = C.PARTS.filter(k => parts[k] === a).length; return `<button class="${n > 1 ? 'hit' : ''}" id="keep-${i}" data-a="keep" data-v="${i}">${Art.pic(parts)}<b class="go">Attach ${low(AN[a].n)}</b><small>${stat(part, a)}</small><small><b>${n > 1 ? `Makes ${n} of 4 ${low(AN[a].n)}` : 'No match yet'}</b></small></button>`; };
+    const an = a => (/^[aeiou]/i.test(AN[a].n) ? 'an ' : 'a ') + low(AN[a].n);
+    const old = p.parts[part], on = C.PARTS.filter(k => p.parts[k] === old).length;
+    return wrap(cards.length > 1 ? `You drew two ${part === 'body' ? 'bodies' : part === 'head' ? 'heads' : low(PN[part])}` : `You drew ${LIMBS.includes(part) ? low(AN[cards[0]].n) : an(cards[0])} ${low(PN[part])}`, `<div class="pick">${cards.map((a, i) => a === old || cards.indexOf(a) < i ? '' : opt(a, i)).join('')}<button id="toss" data-a="keep" data-v="no">${Art.pic(p.parts)}<b class="go">${cards.every(a => a === old) ? "Same as yours, carry on" : "Stay as you are"}</b><small>${AN[old].n}: ${stat(part, old)}</small><small><b>${on > 1 ? `Keeps ${on} of 4 ${low(AN[old].n)}` : 'No match'}</b></small></button></div>`);
+  }
+  if (g.phase === 'roll') { const hurt = p.limp + (p.poison ? C.RULES.poison : 0); return wrap('Roll and run', `<p class="mute">Two dice ${signed(C.speed(p))} from your body and limbs${hurt ? `, −${hurt} because you are ${[p.limp && 'bitten', p.poison && 'poisoned'].filter(Boolean).join(' and ')}` : ''}.</p><div class="row"><button class="btn" id="roll" data-a="roll">Roll the dice</button></div>`); }
+  if (g.phase === 'move') return g.moved
+    ? wrap(`Yum. ${g.steps} more steps`, `<div class="row"><span style="flex:1 1 180px">Pick a glowing space.</span><button class="chip" id="stay" data-a="stay">Stay here</button></div>`)
+    : wrap(`${g.steps} step${g.steps === 1 ? '' : 's'}`, `<div class="row">${Art.dice(g.dice)}<span style="flex:1 1 180px">${g.die} rolled, ${signed(g.sum.speed)} from your parts${g.sum.hurt ? `, −${g.sum.hurt} from attacks` : ''}. Stop on any glowing space.</span></div>`);
+  return wrap('Turn over', '');
+}
+function mat(g, p) {
+  const b = C.best(p), h = C.head(p), sk = [...C.skills(p)], ab = C.ABILITY[h.ab];
+  return `<section class="paper mat"><div>${Art.pic(p.parts)}</div><div><h2>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match yet'}</h2><ul class="facts"><li><b>${steps(C.speed(p))}</b> on every roll</li><li><b>${sk.length ? sk.map(s => C.SKILL[s]).join(', ') : 'No terrain skills'}</b></li><li><b>${ab.n}.</b> ${ab.t}</li><li><b>${h.eats.map(e => e[0].toUpperCase() + e.slice(1)).join(' and ')}</b> gives ${C.boost(p)} more steps</li></ul></div>
+<div class="cards">${C.PARTS.map(k => card(k, p.parts[k], b.n > 1 && p.parts[k] === b.a)).join('')}</div></section>`;
+}
+function racers(g) {
+  return `<section class="paper"><h3 style="margin-bottom:6px">Racers, round ${g.round}</h3><div class="who">${g.players.map(p => {
+    const b = C.best(p), st = [`${p.laps} lap${p.laps === 1 ? '' : 's'}`, p.limp && 'bitten', p.poison && `poisoned, ${p.poison} left`].filter(Boolean).join(', ');
+    return `<div class="pl ${p.i === g.turn ? 'on' : ''}">${Art.pic(p.parts)}<div><b><i style="background:${COLOR[p.i]}"></i>${p.name}</b><small>${b.n > 1 ? `${b.n} of 4 ${low(AN[b.a].n)}` : 'No match'}</small><small class="mute">${st}</small></div><div class="sw">${C.PARTS.map(k => `<span style="--c:${skin(p.parts[k])}" title="${AN[p.parts[k]].n} ${low(PN[k])}">${Art.icon(k).replace(/#e0304e/g, '#2b2340').replace(/#2b234033/g, '#ffffff88')}</span>`).join('')}</div></div>`;
+  }).join('')}</div></section>`;
+}
+const logs = g => `<section class="paper"><h3 style="margin-bottom:6px">What happened</h3><ul class="log">${g.log.slice(-6).reverse().map(l => `<li><b style="--pc:${COLOR[l.who] === '#f0a50f' ? '#8f5f00' : COLOR[l.who]}">${g.players[l.who].name}</b> ${g.players[l.who].name === 'You' ? l.t.replace(/^is /, 'are ').replace('and wins', 'and win') : l.t}</li>`).join('') || '<li class="mute">Nothing yet.</li>'}</ul></section>`;
+function help(line) {
+  return `<details class="paper help" id="help" style="margin-top:16px" ${ui.help ? 'open' : ''}><summary>How to play</summary><ul>
+<li>Your animal is four cards: head, body, front limbs and hind limbs. <b>Collect four of the same animal${line ? ', then cross the start line as that animal, to win' : ' to win'}.</b></li>
+<li>Each turn, draw from one of the four piles. Attach the new part or toss it. Then roll two dice and run.</li>
+<li>You can stop on any space you can reach. A space with a part on it, or a lab, gives another draw.</li>
+<li>Every lap gives a bonus draw, and only that one can take a face-up card.</li>
+<li>Water and rock cost ${C.RULES.rough} steps to enter, or 1 if you can swim or climb. The canyon needs wings or a jump.</li>
+<li>Food your head can eat gives more steps at once, one time per turn.</li>
+<li>Biting, poisonous and ramming heads hit rivals on your space or one space away when you stop. Large bodies shrug it off.</li></ul>
+<div class="scroll"><table><tr><th>Animal</th>${C.PARTS.map(k => `<th>${PN[k]}</th>`).join('')}</tr>${C.KINDS.map(a => `<tr><td><b>${AN[a].n}</b></td>${C.PARTS.map(k => `<td>${stat(k, a)}</td>`).join('')}</tr>`).join('')}</table></div>
+<p style="margin-top:10px"><b>Heads:</b> ${Object.values(C.ABILITY).map(a => `${a.n}: ${low(a.t[0]) + a.t.slice(1)}`).join('. ')}.</p></details>`;
+}
+
+/* ---------- pages ---------- */
+const MIX = [{ head: 'croc', body: 'snake', front: 'eagle', hind: 'eagle' }, { head: 'elephant', body: 'kangaroo', front: 'kangaroo', hind: 'kangaroo' }, { head: 'frog', body: 'goat', front: 'snake', hind: 'elephant' }, { head: 'goat', body: 'croc', front: 'frog', hind: 'cheetah' }];
+const SEAT = { you: 'Human', bot: 'Bot', off: 'Empty' };
+function startPage() {
+  const n = S.seats.filter(x => x !== 'off').length;
+  return `<div class="start"><h1>Mix-up Derby</h1><p>Your racer is made of spare parts. Swap heads, bodies and limbs as you race, and be the first to become one whole animal.</p>
+<div class="field">${MIX.map(m => Art.pic(m)).join('')}</div>
+<div class="seats">${S.seats.map((x, i) => `<div class="paper" style="--pc:${COLOR[i]}"><h3>Seat ${i + 1}</h3><button class="chip" id="seat-${i}" data-a="seat" data-v="${i}" aria-label="Seat ${i + 1}: ${SEAT[x]}. Change">${SEAT[x]}</button></div>`).join('')}</div>
+<div class="rule"><button class="paper ${S.line ? '' : 'on'}" id="r0" data-a="rule" data-v="0" aria-pressed="${!S.line}"><b>Match to win</b>The race ends the moment someone has four matching parts.</button><button class="paper ${S.line ? 'on' : ''}" id="r1" data-a="rule" data-v="1" aria-pressed="${S.line}"><b>Match, then finish</b>After matching, you must also cross the start line in one piece. Longer, with a chase at the end.</button></div>
+<div class="center">${n > 1 ? `<button class="btn" id="play" data-a="play">Start the race</button>` : '<b>Fill at least two seats to start.</b>'}</div>${help(S.line)}</div>`;
+}
+function render() {
+  const id = document.activeElement?.id, y = scrollY, g = S.g;
+  $('#top').innerHTML = g ? `<h1>Mix-up Derby</h1><button class="chip ${S.fast ? 'on' : ''}" id="fast" data-a="fast" aria-pressed="${S.fast}">Fast bots</button><button class="chip" id="quit" data-a="quit">${ui.ask ? 'Yes, leave this race' : 'New game'}</button>${ui.ask ? '<button class="chip" id="noquit" data-a="noquit">Keep playing</button>' : ''}` : '';
+  if (!g) $('#main').innerHTML = startPage();
+  else {
+    const me = C.me(g).bot ? g.players[ui.view ?? 0].bot ? g.players.find(p => !p.bot) || C.me(g) : g.players[ui.view ?? 0] : C.me(g); ui.view = me.i;
+    $('#main').innerHTML = `<div class="game"><div>${boardSvg(g)}</div><div class="side">${action(g)}${mat(g, me)}${racers(g)}${logs(g)}</div></div>${help(g.line)}`;
+  }
+  if (id) document.getElementById(id)?.focus({ preventScroll: true }); scrollTo(0, y);
+}
+
+/* ---------- running the game ---------- */
+const later = (f, ms) => { clearTimeout(timer); timer = setTimeout(f, ms); };
+// Shows the current state, then lets a bot act, or passes the turn on when it is over
+function flow() {
+  save(); render(); const g = S.g; clearTimeout(timer); if (!g || g.phase === 'over') { if (g) $('#say').textContent = `${g.players[g.over.who].name} wins`; return; }
+  const p = C.me(g), l = g.log.at(-1); if (l) $('#say').textContent = `${g.players[l.who].name} ${l.t}`;
+  if (g.phase === 'done') return later(() => { ui.from = g.log.length; ui.seen = g.log.length; C.endTurn(g); flow(); }, p.bot ? wait() : 700);
+  if (p.bot) later(() => { const from = p.pos, was = g.phase; C.bot(g); ui.seen = g.log.length; was === 'move' ? run(g, p, from) : flow(); }, wait() * (g.phase === 'keep' ? .5 : 1));
+}
+const wait = () => S.fast ? 160 : 750;
+// Walks the token along g.path before showing what happened there
+function run(g, p, from) {
+  if (calm()) return flow();
+  const path = [from, ...g.path], ms = p.bot && S.fast ? 45 : 150; busy = true; save(); let i = 0; hop = { who: p.i, at: from }; render();
+  const next = () => { i++; if (i >= path.length || S.g !== g) { busy = false; hop = null; return flow(); } hop.at = path[i]; $('#tokens').innerHTML = tokens(g); later(next, ms); };
+  later(next, ms);
+}
+const act = {
+  seat(v) { const o = ['you', 'bot', 'off']; S.seats[v] = o[(o.indexOf(S.seats[v]) + 1) % 3]; save(); render(); },
+  rule(v) { S.line = v === '1'; save(); render(); },
+  play() {
+    const on = S.seats.filter(x => x !== 'off'), solo = on.filter(x => x === 'you').length === 1; let b = 0, h = 0;
+    S.g = C.create(Math.floor(Math.random() * 2 ** 31), on.map(x => x === 'bot' ? { name: NAMES[b++], bot: true } : { name: solo ? 'You' : `Player ${++h}` }), S.line); ui = {}; scrollTo(0, 0); flow();
+  },
+  again() { act.play(); },
+  quit() { if (S.g.phase === 'over' || ui.ask) { clearTimeout(timer); busy = false; hop = null; S.g = null; ui = {}; save(); render(); scrollTo(0, 0); } else { ui.ask = true; render(); } },
+  noquit() { ui.ask = false; render(); },
+  fast() { S.fast = !S.fast; save(); render(); },
+};
+const play = { // only on a human turn
+  deck: (g, v) => C.take(g, v, 'deck'), up: (g, v) => C.take(g, v, 'up'), skip: g => C.skip(g), keep: (g, v) => C.keep(g, v === 'no' ? null : +v), roll: g => C.roll(g), stay: g => C.stay(g),
+};
+function press(b) {
+  const { a, v } = b.dataset, g = S.g; if (act[a]) return act[a](v);
+  if (!g || busy || C.me(g).bot) return; ui.ask = false;
+  if (a === 'move') { const p = C.me(g), from = p.pos; if (C.move(g, v)) run(g, p, from); return; }
+  if (play[a]?.(g, v)) flow();
+}
+function boot() {
+  const start = d => {
+    S = { ...S, ...load(), ...(d?.S || {}) }; flow();
+    document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) press(b); });
+    document.addEventListener('keydown', e => { const b = e.target.closest?.('g[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); press(b); } });
+    document.addEventListener('toggle', e => { if (e.target.id === 'help') ui.help = e.target.open; }, true);
+  };
+  const h = window.claude?.hot; h?.snapshot?.(() => ({ S })); h?.ready ? h.ready(start) : start(h?.data ?? {});
+}
+return { boot, debug: { get S() { return S; }, flow } };
+})();
