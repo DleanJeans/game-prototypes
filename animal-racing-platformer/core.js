@@ -91,13 +91,17 @@ const TRACKS = [
   { id: 'mix', n: 'Grab Bag', c: null },
 ];
 function makeTrack(id, seed) {
-  const s = { r: seed | 0 }, G = [], P = [], solids = [], water = [], foods = [], rocks = [], pads = [], forks = [], zones = [], deco = [];
+  const s = { r: seed | 0 }, ps = { r: (seed ^ 0x5bd1e995) | 0 }, gates = [], G = [], P = [], solids = [], water = [], foods = [], rocks = [], pads = [], parts = [], forks = [], zones = [], deco = [];
   let x = -900, y = 0, X0 = 0, Y0 = 0;
   const g = (dx, up, surf) => { x = X0 + dx; y = Y0 - up; G.push({ x, y, s: surf }); };
   const wave = (a, b, n, amp, surf, base = 0, end = base) => { const st = Math.ceil((b - a) / 36); for (let i = 0; i <= st; i++) { const k = i / st; g(a + (b - a) * k, base + (end - base) * k + amp * (1 - Math.cos(k * n * 2 * Math.PI)) / 2, surf); } };
   const plat = (pts, surf, look) => P.push({ pts: pts.map(([a, u]) => [X0 + a, Y0 - u]), s: surf, look });
   const food = (k, ...at) => at.forEach(([a, u]) => foods.push({ k, x: X0 + a, y: Y0 - u, off: 0 }));
   const fork = (a, need, up) => forks.push({ x: X0 + a, need, up });
+  // Part pickups inside a stretch: one near the ground, one up high
+  const extra = (land, ...at) => at.forEach(([a, u]) => { const slot = pick(ps, SLOTS); parts.push({ slot, id: pick(ps, ANIMALS), land, x: X0 + a, y: Y0 - u, gate: 0, off: 0 }); });
+  const gate = land => { g(40, 0, 'grass'); g(760, 0, 'grass'); const n = X0 + 1; gateParts(ps, land).forEach((p, i) => parts.push({ ...p, land, x: X0 + 520, y: Y0 - [52, 168, 245][i], gate: n, lvl: i, off: 0 })); gates.push({ x: X0 + 230, y: Y0 }); };
+  const EXTRA = { meadow: [[1400, 130], [1400, 310]], lake: [[1440, -200], [1360, 90]], cliff: [[1560, 120], [1100, 580]], dunes: [[2050, 200], [1490, 330]], swamp: [[1440, 105], [1030, 300]], glacier: [[1930, 150], [1200, 440]], canyon: [[960, -400], [1330, 100]] };
   const chunk = {
     meadow() {
       wave(0, 2500, 4, 46, 'grass'); pads.push({ x: X0 + 430, p: 830 }); 
@@ -141,14 +145,14 @@ function makeTrack(id, seed) {
       food('meat', [740, 130], [1380, 130]); food('fruit', [1060, 90]); food('leaf', [580, 30], [1540, 30]); food('fish', [800, -480], [1100, -480], [1400, -480]);
     },
   };
-  g(-1800, 0, 'grass'); g(0, 0, 'grass'); g(500, 0, 'grass');
+  g(-1800, 0, 'grass'); g(0, 0, 'grass'); g(180, 0, 'grass');
   const T = TRACKS.find(t => t.id === id) || TRACKS[0]; let ids = T.c;
   if (!ids) { const k = Object.keys(CHUNKS); ids = []; while (ids.length < 6) { const c = pick(s, k); if (c !== ids[ids.length - 1] && ids.filter(q => q === c).length < 2) ids.push(c); } }
-  for (const c of ids) { X0 = x; Y0 = y; chunk[c](); zones.push({ c, x0: X0, x1: x }); }
+  for (const c of ids) { const land = CHUNKS[c].land; X0 = x; Y0 = y; gate(land); gates[gates.length - 1].c = c; X0 = x; Y0 = y; chunk[c](); extra(land, ...EXTRA[c]); zones.push({ c, x0: X0, x1: x }); }
   X0 = x; Y0 = y; g(400, 0, 'grass'); g(1500, 0, 'grass');
   const G2 = G.filter((p, i) => !i || p.x > G[i - 1].x + .5), finish = X0 + 330;
   for (const p of P) { p.x0 = p.pts[0][0]; p.x1 = p.pts[p.pts.length - 1][0]; p.y0 = Math.min(...p.pts.map(q => q[1])); }
-  const T2 = { id: T.id, n: T.n, seed, ids, G: G2, P, solids, water, foods, rocks: rocks.map(r => ({ ...r, vx: 0, vy: 0, a: 0, off: 0 })), pads, forks, zones, finish, end: x };
+  const T2 = { id: T.id, n: T.n, seed, ids, G: G2, P, solids, water, foods, parts, gates, rocks: rocks.map(r => ({ ...r, vx: 0, vy: 0, a: 0, off: 0 })), pads, forks, zones, finish, end: x };
   const onG = q => surfY(T2.G, q); rocks.forEach((r, i) => { T2.rocks[i].y = onG(r.x) - r.r; }); pads.forEach(p => { p.y = onG(p.x); });
   for (const z of zones) for (let q = z.x0 + 60; q < z.x1 - 60; q += 90 + rnd(s) * 170) deco.push({ x: q, y: onG(q), c: z.c, v: rnd(s), k: rnd(s) });
   T2.deco = deco; return T2;
@@ -156,17 +160,28 @@ function makeTrack(id, seed) {
 function segAt(pts, x) { let a = 0, b = pts.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (pts[m].x <= x) a = m; else b = m; } return a; }
 function surfY(G, x) { const i = segAt(G, x), p = G[i], q = G[i + 1]; return p.y + (q.y - p.y) * clamp((x - p.x) / (q.x - p.x), 0, 1); }
 
-// A rival that roughly suits the course: the best of a few random builds
-function rivalBuild(s, T) {
-  const score = b => { const q = specOf(b); return T.ids.reduce((a, c) => { const l = CHUNKS[c].land; return a + Math.min(1.2, (l === 'water' ? q.swim : q.on[l]) / 330); }, 0) + (q.fly > .5 || q.jump > 640 ? .5 : 0); };
-  return Array.from({ length: 4 }, () => randomBuild(s)).sort((a, b) => score(b) - score(a))[0];
+/* ---------- swapping parts mid-race ---------- */
+// How well a build copes with a kind of terrain. Used for the arrows on pickups and by rivals choosing one.
+function rate(b, land) { const s = specOf(b); return (land === 'water' ? s.swim : s.on[land]) + s.jump * .08 + (s.fly > .5 ? 45 : 0) + (land === 'rock' && s.climb > 1 ? 60 : 0); }
+const withPart = (b, p) => ({ ...b, [p.slot]: p.id });
+// Every gate offers three different slots. The higher it floats, the better it suits the stretch ahead.
+function gateParts(s, land) {
+  const lim = ['front', 'hind'], slots = [...SLOTS]; for (let i = 3; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [slots[i], slots[j]] = [slots[j], slots[i]]; }
+  const top = pick(s, lim), rest = slots.filter(k => k !== top), good = [...ANIMALS].sort((a, b) => limbFor(top, b, land) - limbFor(top, a, land));
+  return [{ slot: rest[0], id: pick(s, ANIMALS) }, { slot: rest[1], id: pick(s, ANIMALS) }, { slot: top, id: pick(s, good.slice(0, 3)) }];
+}
+const limbFor = (slot, id, land) => { const l = PARTS[slot][id]; return land === 'water' ? l.swim : l.run * l.on[land]; };
+function setPart(w, r, p) {
+  const old = r.s, was = r.b[p.slot]; r.b = withPart(r.b, p); r.s = specOf(r.b); r.name = nameOf(r.b);
+  const tall = q => q.r + Math.max(q.f.len, q.h.len); r.y -= Math.max(0, tall(r.s) - tall(old)); r.swaps++; r.morph = .45; if (p.slot === 'head') r.cd = Math.min(r.cd, .6);
+  emit(w, 'swap', { r, p, was });
 }
 
 /* ---------- the race ---------- */
 const GRAV = 1500, STEP = 1 / 240, WAIT = 3;
 function newRacer(b, i, x, bot) {
   const s = specOf(b);
-  return { i, b, s, name: nameOf(b), bot, x, y: -s.r - Math.max(s.f.len, s.h.len) - 4, a: s.tilt, vx: 0, vy: 0, w: 0, in: { l: 0, r: 0, u: 0, d: 0, act: 0 }, was: {}, stam: 1, boost: 0, poison: 0, stun: 0, slip: 0, charge: 0, cd: 1.5, off: 0, coy: 0, foot: [null, null], wet: 0, gait: 0, dir: 1, drop: 0, flap: 0, use: 0, done: 0, still: 0, mark: x, skill: 1, eaten: 0, lift: 0, bestAir: 0 };
+  return { i, b, s, name: nameOf(b), bot, x, y: -s.r - Math.max(s.f.len, s.h.len) - 4, a: s.tilt, vx: 0, vy: 0, w: 0, in: { l: 0, r: 0, u: 0, d: 0, act: 0 }, was: {}, stam: 1, boost: 0, poison: 0, stun: 0, slip: 0, charge: 0, cd: 1.5, off: 0, coy: 0, foot: [null, null], wet: 0, gait: 0, dir: 1, drop: 0, flap: 0, use: 0, done: 0, still: 0, mark: x, skill: 1, eaten: 0, swaps: 0, morph: 0, gate: 0, from: nameOf(b), lift: 0, bestAir: 0 };
 }
 // builds[0] is the player unless allBots is set
 function newRace(track, builds, { seed = 1, allBots = false } = {}) {
@@ -243,6 +258,12 @@ function think(w, r) {
   if (P && !P.solid && ground) { const px = r.x + s.hx + Math.max(0, r.vx) * .05; if (px > P.x1 && r.x < P.x1 + 10) { const nx = T.P.find(q => q !== P && q.x0 > P.x1 - 20 && q.x0 < P.x1 + 340 && Math.abs(q.pts[0][1] - P.pts[P.pts.length - 1][1]) < 140); if (nx) jump = 1; } }
   if (ground && !P && T.G) { const a = r.x + s.hx + 30, dy = surfY(T.G, a + 40) - surfY(T.G, a); if (dy > 60) jump = 1; }
   if (ground) for (const k of T.rocks) if (!k.off && k.x > r.x && k.x - r.x < s.hx + 60 + r.vx * .16 && Math.abs(k.y - r.y) < 80 && !s.B.smash) jump = 1;
+  // Choose a part: hop for a good one, hop over a bad one
+  const g0 = T.parts.find(p => p.gate && p.gate !== r.gate && p.x > r.x && p.x - r.x < 420);
+  if (g0 && ground) {
+    if (r.eye !== g0.gate) { r.eye = g0.gate; const now = rate(r.b, g0.land), opts = T.parts.filter(p => p.gate === g0.gate).map(p => [p, rate(withPart(r.b, p), g0.land) - now + rnd(w.s) * 30 - (p.lvl === 2 && reach < 175 && s.fly < .5 ? 999 : 0)]).sort((a, b) => b[1] - a[1]); r.want = opts[0][1] > -15 ? opts[0][0].lvl : 1; }
+    const lead = r.want === 0 ? 0 : Math.max(60, r.vx * s.jump / GRAV * (r.want === 1 && reach > 150 ? .45 : .85)); if (g0.x - r.x < lead) jump = 1;
+  }
   if (r.still > .5 && ground) jump = 1;
   if (!ground && !r.wet) {
     hold = r.vy < 0 || s.fly > .5; const low = surfY(T.G, r.x + 60) - r.y;
@@ -265,7 +286,7 @@ function think(w, r) {
 /* ---------- one physics step ---------- */
 function stepRacer(w, r, dt) {
   const T = w.track, s = r.s, n = r.in, live = w.t >= 0;
-  for (const k of ['boost', 'poison', 'stun', 'slip', 'charge', 'cd', 'off', 'coy', 'drop', 'flap', 'use', 'safe']) if (r[k] > 0) r[k] -= dt;
+  for (const k of ['boost', 'poison', 'stun', 'slip', 'charge', 'cd', 'off', 'coy', 'drop', 'flap', 'use', 'safe', 'morph']) if (r[k] > 0) r[k] -= dt;
   if (r.tongue && (r.tongue.t -= dt) <= 0) r.tongue = null;
   if (r.bot && live && !r.done) think(w, r);
   const can = live && !r.done && r.stun <= 0, go = can ? n.r - n.l : 0, press = can && n.u && !r.was.u, act = can && n.act && !r.was.act;
@@ -329,6 +350,11 @@ function stepRacer(w, r, dt) {
     if (vn < 0) { r.vx -= vn * nx; r.vy -= vn * ny; r.w += clamp(ox * ny * -vn / (s.hx * s.hx + s.r * s.r) * .25, -1, 1); const k = slide ? .05 : .6; r.vx -= r.vx * k * dt * (s.B.slide ? .3 : 1); if (ny < -.6 && r.off <= 0) r.coy = .1; }
   }
   r.x = clamp(r.x, -840, T.end - 60); r.gait += r.vx * dt;
+  // Part pickups: touching one swaps it in on the spot. Only one per gate.
+  if (live && !r.done) for (const p of T.parts) if (!p.off && Math.abs(p.x - r.x) < 160 && (!p.gate || r.gate !== p.gate) && r.b[p.slot] !== p.id) {
+    const dx = p.x - clamp(p.x, r.x - r.s.hx * .8, r.x + r.s.hx * .8); if (Math.hypot(dx, p.y - r.y) > r.s.r + 27) continue;
+    p.off = 1.6; if (p.gate) r.gate = p.gate; setPart(w, r, p); break;
+  }
   // Food
   if (live && !r.done) for (const f of T.foods) if (!f.off && Math.abs(f.x - r.x) < 150 && Math.hypot(f.x - r.x - s.hx * .6, f.y - r.y + s.r * .4) < s.r + 34 + s.H.reach) {
     if (s.H.eats.includes(f.k)) { f.off = 7; r.boost = Math.min(4.5, Math.max(r.boost, 0) + 2.1); r.stam = 1; r.eaten++; emit(w, 'eat', { r, f }); } else if (!r.bot && !r['no' + f.k]) { r['no' + f.k] = 1; emit(w, 'nofood', { r, f }); }
@@ -370,9 +396,12 @@ function step(w, dt = STEP) {
   }
   w.peels = w.peels.filter(p => p.t > 0);
   for (const p of w.ice) p.t -= dt; w.ice = w.ice.filter(p => p.t > 0);
+  for (const p of T.parts) if (p.off > 0 && (p.off -= dt) <= 0) { // comes back as a different part, so racers do not all turn into the same animal
+    p.off = 0; const pool = p.lvl === 2 ? [...ANIMALS].sort((a, b) => limbFor(p.slot, b, p.land) - limbFor(p.slot, a, p.land)).slice(0, 4) : ANIMALS; p.id = pick(w.s, pool.filter(a => a !== p.id));
+  }
   for (const f of T.foods) if (f.off > 0) f.off = Math.max(0, f.off - dt);
 }
 const standing = w => [...w.racers].sort((a, b) => (a.done || 1e9) - (b.done || 1e9) || b.x - a.x);
 
-globalThis.Core = { rnd, pick, clamp, ANIMALS, SLOTS, FOODS, LAND, PARTS, HEADS, BODIES, FRONT, HIND, CHUNKS, TRACKS, nameOf, specOf, randomBuild, rivalBuild, makeTrack, surfY, footing, newRace, step, standing, STEP, WAIT };
+globalThis.Core = { rnd, pick, clamp, ANIMALS, SLOTS, FOODS, LAND, PARTS, HEADS, BODIES, FRONT, HIND, CHUNKS, TRACKS, nameOf, specOf, randomBuild, rate, withPart, setPart, makeTrack, surfY, footing, newRace, step, standing, STEP, WAIT };
 })();

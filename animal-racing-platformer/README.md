@@ -1,6 +1,6 @@
 # Patchwork Derby (platformer)
 
-Prototype of the first direction for the animal racing idea: a physics-based, side-scrolling platformer race. Stitch an animal together from the head, body, front limbs and hind limbs of eight species, then race three patchwork rivals to the end of the course.
+Prototype of the first direction for the animal racing idea: a physics-based, side-scrolling platformer race where your body parts change as you run. Every race starts you as a random animal stitched from eight species. Floating parts along the course swap in the moment you touch them, and first to the end of the course wins.
 
 Open `index.html` in a browser. There is no build step.
 
@@ -14,6 +14,12 @@ Open `index.html` in a browser. There is no build step.
 
 Touch screens get on-screen buttons.
 
+## Swapping parts
+
+- Before every stretch there is a sign and a stack of three parts. You can take one. The higher it floats, the better it suits the terrain ahead.
+- Two more parts float inside each stretch, one near the ground route and one on the high route.
+- The arrow on a part shows whether it would make you faster on that terrain. Rivals pick parts too, and a taken part comes back as a different one after a moment.
+
 ## How parts work
 
 - **Head** picks your attack and which foods speed you up.
@@ -26,5 +32,5 @@ Courses are chains of seven kinds of stretch. The ground is always passable, and
 
 - `core.js`: part stats, physics, courses, rivals. No drawing, so it also runs in Node. Tune numbers in the tables at the top.
 - `art.js`: draws every animal part and food.
-- `game.js`: garage, race loop, camera, scenery, input, sound.
+- `game.js`: start screen, race loop, camera, scenery, input, sound.
 - `test.js`: `node test.js 40` races random animals and reports anyone who gets stuck and which parts place best.
