@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patchwork Derby</title>
+<meta name="claude:search" content="A playable prototype of a physics side-scrolling platformer race. Stitch an animal together from the head, body, front limbs and hind limbs of eight species, then race three rivals over grass, sand, mud, rock, ice and water. Heads bite, spit venom or eat food for speed, wings fly and flippers swim. Bright cut-out cartoon look.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="garage">
+  <section id="stage">
+    <h1>Patchwork Derby</h1>
+    <p id="name" aria-live="polite"></p>
+    <canvas id="pet" role="img" aria-label="Your animal"></canvas>
+    <div id="stats"></div>
+  </section>
+  <section id="lab">
+    <div class="hd"><h2>Stitch your racer</h2><button class="chip" id="rand">Surprise me</button></div>
+    <div id="rows"></div>
+    <h2>Pick a course</h2>
+    <div id="tracks"></div>
+    <div class="go"><button class="btn" id="race">Race</button><p id="keys"></p></div>
+  </section>
+</main>
+<section id="run" hidden aria-label="Race">
+  <canvas id="view"></canvas>
+  <div id="hud"><div id="place"></div><div id="bars"></div><div class="tools"><button class="chip" id="mute">Sound on</button><button class="chip" id="quit">Garage</button></div></div>
+  <div id="big" aria-live="polite"></div>
+  <div id="pads">
+    <div><button data-k="l" aria-label="Back">◀</button><button data-k="r" aria-label="Run">▶</button></div>
+    <div><button data-k="d" aria-label="Down, drop or slide">▼</button><button data-k="act" id="actb" aria-label="Use your head"></button><button data-k="u" class="j" aria-label="Jump, flap or swim up">Jump</button></div>
+  </div>
+  <div id="done" hidden></div>
+</section>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
