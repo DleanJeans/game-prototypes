@@ -13,36 +13,45 @@ button:disabled{cursor:default}
 h1{font-size:24px;margin-right:auto}
 .seg{display:flex;align-items:center;gap:4px;font-size:15px}.seg button,.chip{min-height:44px;min-width:44px;border-radius:12px;font-weight:800}.seg button{background:var(--deep)}.seg .on{background:#fff;color:var(--ink)}
 .chip{background:var(--deep);padding:0 14px;font-size:15px}
-a.chip{color:inherit;text-decoration:none;display:flex;align-items:center}.name{overflow-wrap:anywhere}.card b.long{letter-spacing:-.04em;font-size:14px}.minis .card b.long{font-size:12px}
+a.chip{color:inherit;text-decoration:none;display:flex;align-items:center}.name{overflow-wrap:anywhere}
 .seg span{margin-right:4px}.seg b{min-width:26px;text-align:center;font-size:18px}.seg button:disabled{opacity:.35}
 
-/* rivals */
-.rivals{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin:12px 0 18px}
-.rival{background:var(--deep);border-radius:16px;padding:8px 12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:2px 10px;align-items:center;max-width:540px;width:100%;margin:0 auto;border:3px solid transparent}.rival.on{border-color:var(--sun)}
-.rival>.pic{width:96px;grid-row:1/3}.rival small{white-space:nowrap;font-size:14px;color:var(--soft);display:block}.rival small.hot{color:var(--sun)}
-.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:6px 0 4px}.minis .card{height:98px;border-radius:10px;padding:4px}.minis .card .pic{padding:3px;border-radius:7px}.minis .card b{font-size:13px;line-height:17px;padding:1px 0;margin-top:3px;border-radius:5px}.minis .card.ok{outline-width:3px}.minis .card.new{box-shadow:0 0 0 3px #fff}
-.r3 .minis{grid-column:1/-1}.r3 .rival>.pic{grid-row:1;width:76px}.r3 .rival{grid-template-columns:76px minmax(0,1fr)}
+/* every card is the same size on one screen: --cw wide, --ch high. It depends on how many cards have to fit next to each other */
+.board{--gap:9px;--cw:min(96px,calc((50vw - 200px)/4));--ch:calc(var(--cw)*1.18)}.board.r3{--cw:min(80px,calc((33.3vw - 78px)/4))}.board.r3.many{--gap:6px;--cw:min(72px,calc((33.3vw - 112px)/4))}.board.r1{--cw:96px}.board.many:not(.r3){--cw:min(82px,calc((50vw - 200px)/4))}
+.row,.minis{display:grid;grid-template-columns:repeat(4,var(--cw));gap:var(--gap);justify-content:center}
+.card,.back{position:relative;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.13)}
+.card{display:flex;flex-direction:column;background:var(--c);padding:calc(var(--cw)*.05);color:var(--ink);text-align:center}
+.card .pic{flex:1;min-height:0;width:100%;background:var(--paper);border-radius:calc(var(--cw)*.08);padding:calc(var(--cw)*.04)}
+.card b{background:var(--paper);border-radius:calc(var(--cw)*.07);margin-top:calc(var(--cw)*.04);padding:.1em 0;font-size:max(10.5px,calc(var(--cw)*.145));line-height:1.35;font-weight:800;white-space:nowrap}.card b.long{letter-spacing:-.04em;font-size:max(9px,calc(var(--cw)*.125))}
+.card.ok{outline:4px solid var(--sun);outline-offset:-1px}.card.new{box-shadow:0 0 0 4px #fff}.card.new .tag{background:#fff}
+.back{background:var(--ink);border:3px solid #ffffff5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:max(11px,calc(var(--cw)*.14));line-height:1.15}
+.back .ico{width:62%}.num{position:absolute;top:-10px;right:-6px;min-width:28px;padding:1px 6px;border-radius:14px;background:#fff;color:var(--ink);font-size:14px;line-height:22px;z-index:1}
+.tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--sun);color:var(--ink);border-radius:12px;padding:1px 8px;font-size:13px;font-weight:800;white-space:nowrap;z-index:1}
 
-/* table: your animal on the left, one column per part on the right */
-.table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,620px);gap:0 28px;align-items:center}
-.you{text-align:center}.you .pic{width:100%;max-height:44vh}.you h2{font-size:30px}.you p{color:var(--soft)}
-.turn{margin-bottom:14px;grid-column:2}.turn h2{font-size:24px}.turn p{color:var(--soft);min-height:1.35em}
-.zone{grid-column:2;height:276px;margin-bottom:20px}
-.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.you{grid-column:1;grid-row:1/4}.hand{grid-column:2}
-.back{position:relative;width:100%;height:104px;border-radius:14px;background:var(--ink);border:3px solid #ffffff5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px}
-.back .ico{width:66px}.num{position:absolute;top:-10px;right:-6px;min-width:32px;padding:2px 7px;border-radius:14px;background:#fff;color:var(--ink);font-size:14px;line-height:22px;z-index:1}
-.card{position:relative;display:flex;flex-direction:column;width:100%;height:150px;border-radius:14px;background:var(--c);padding:6px;color:var(--ink);text-align:center}
-.card .pic{flex:1;min-height:0;width:100%;background:var(--paper);border-radius:9px;padding:6px}.card b{background:var(--paper);border-radius:8px;margin-top:5px;padding:3px 0;font-size:15px;font-weight:800;white-space:nowrap}
-.card.new{box-shadow:0 0 0 5px #fff}.card.new .tag{background:#fff}.card.ok{outline:5px solid var(--sun)}
-.zone .card{margin-top:22px}
+/* rivals */
+.rivals{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin:12px 0 16px}
+.rival{background:var(--deep);border-radius:16px;padding:8px 12px 10px;display:grid;grid-template-columns:minmax(0,110px) auto;justify-content:center;gap:2px 10px;align-items:center;max-width:570px;width:100%;margin:0 auto;border:3px solid transparent}.rival.on{border-color:var(--sun)}
+.rival>.pic{width:100%}.rival .minis{grid-column:2;grid-row:1/3}.rival small{font-size:14px;color:var(--soft);display:block;line-height:1.2}.rival small.hot{color:var(--sun)}
+.r3 .rival{grid-template-columns:76px minmax(0,1fr)}.r3 .rival .minis{grid-column:1/-1;grid-row:2}
+
+/* the middle, then your own animals below it */
+.turn{text-align:center;margin-bottom:22px}.turn h2{font-size:26px;text-wrap:balance}.turn p{color:var(--soft);min-height:1.35em}
+.zone{min-height:calc(var(--ch)*2 + 22px);margin-bottom:44px}.pile{position:relative;display:grid;gap:22px;align-content:start}
 .live .back,.live .card{transition:transform .12s;box-shadow:0 0 0 4px #fff}.live .card.pair{box-shadow:0 0 0 5px var(--sun)}.live button:hover{transform:translateY(-5px)}
-.tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--sun);color:var(--ink);border-radius:12px;padding:1px 9px;font-size:14px;font-weight:800;white-space:nowrap}
-.btn{width:100%;min-height:54px;border-radius:14px;font-size:22px;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--dred)}.btn.w{background:#fff;color:var(--ink);box-shadow:0 5px 0 #a9a3b8}.btn:active{transform:translateY(3px)}
-.pop .pic{animation:pop .4s ease-out}@keyframes pop{40%{transform:scale(1.07)}}
-.end{display:grid;place-content:center;justify-items:center;gap:18px;text-align:center}.end h2{font-size:34px;text-wrap:balance}.end .btn{width:220px}.end .pic{width:230px}
+.held{position:absolute!important;left:0;z-index:2;box-shadow:0 0 0 5px #fff,0 14px 24px #0009}.held.deck{top:0}.held.up{bottom:0}.held.fresh{animation:turnup .35s ease-out}@keyframes turnup{from{transform:rotateY(90deg)}}
+.holding .back,.holding .card:not(.held){opacity:.35}.card.none{background:none;border:3px dashed #ffffff5c}
+.sets{display:grid;gap:12px;border-top:3px solid #ffffff24;padding-top:30px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 28px;align-items:center;width:100%;padding:8px;border-radius:18px;color:#fff;text-align:center}
+.set .animal{justify-self:end;width:min(100%,150px)}.set .state{text-align:left;font-size:20px;font-weight:800}.set .state p{font-size:15px;font-weight:600;color:var(--soft)}
+.one .set .animal{width:min(100%,290px)}.one .set .state b{font:400 28px/1.1 'Titan One',Nunito,sans-serif}:lang(vi) .one .set .state b{font-family:'Paytone One',Nunito,sans-serif}
+.set.done,.pack.done{background:#ffd34d40}.set.can{box-shadow:0 0 0 4px #fff;background:#ffffff1f}.set.can:hover{background:#ffffff3d}.set.can .card:not(.goes){opacity:.55}.card.goes{box-shadow:0 0 0 4px #fff}
+.pop .animal .pic{animation:pop .4s ease-out}@keyframes pop{40%{transform:scale(1.07)}}
+/* rivals building several animals: one row of cards for each */
+.many .rival{display:grid;grid-template-columns:auto;gap:6px}.pack{display:grid;grid-template-columns:80px auto;justify-content:center;gap:8px;align-items:center;border-radius:12px;padding:3px}.many .rival .minis{grid-column:auto;grid-row:auto}.many.r3 .pack{grid-template-columns:44px auto;gap:5px;padding:2px}
+.btn{width:100%;min-height:54px;border-radius:14px;font-size:22px;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--dred)}.btn:active{transform:translateY(3px)}
+.end{display:grid;place-content:center;justify-items:center;gap:14px;text-align:center}.end h2{font-size:34px;text-wrap:balance}.end .btn{width:220px}.end .pic{width:190px}
 .rules{margin:20px 0 -8px;color:var(--soft);font-size:15px;text-align:center;text-wrap:balance}
-main{padding-bottom:36px!important}
+main{padding-bottom:36px!important}.way button{padding:0 12px}
 /* online room */
 .room .seg{justify-content:space-between}.room .seg span{margin-right:auto}#box .room{margin:14px 0 0;max-width:none}#box:has(.room){width:min(440px,calc(100vw - 24px))}.room{max-width:460px;margin:22px auto;display:grid;gap:16px}.room h2{font-size:28px}.room p{color:var(--soft)}.room label{display:grid;gap:6px;font-weight:800}
 .room input{font:inherit;font-size:18px;width:100%;min-height:50px;border:0;border-radius:12px;padding:0 14px;background:var(--paper);color:var(--ink)}.room hr{border:0;border-top:2px solid #ffffff2b;width:100%;margin:4px 0}
@@ -50,7 +59,7 @@ main{padding-bottom:36px!important}
 .big{font:400 64px/1 'Titan One',Nunito,sans-serif;letter-spacing:.12em}.people{list-style:none;padding:0;display:grid;gap:6px}.people li{background:var(--deep);border-radius:12px;padding:11px 14px;font-weight:800;overflow-wrap:anywhere}.people small{color:var(--soft);font-size:14px;font-weight:600}
 .alert{background:var(--sun);color:var(--ink)!important;border-radius:12px;padding:9px 14px;font-weight:800;text-align:center;margin-top:10px}.code{background:var(--sun);color:var(--ink);border-radius:12px;padding:0 12px;line-height:44px;letter-spacing:.05em}.btn:disabled{opacity:.4}
 /* animals built so far */
-.slots{display:flex;gap:5px;margin-top:3px}.slots span{width:34px;height:25px;border-radius:7px;border:2px dashed #ffffff5c;display:grid;place-items:center}.slots .full{border:0;background:var(--sun)}.rival .slots .pic{width:32px}.you .slots{justify-content:center;gap:8px;margin-top:8px}.you .slots span{width:78px;height:56px;border-radius:12px}.you .slots .pic{width:72px;height:auto;max-height:none}
+.slots{display:flex;gap:5px;margin-top:3px}.slots span{width:34px;height:25px;border-radius:7px;border:2px dashed #ffffff5c;display:grid;place-items:center}.slots .full{border:0;background:var(--sun)}.rival .slots .pic{width:32px}.state .slots{gap:8px;margin-top:8px}.state .slots span{width:70px;height:50px;border-radius:12px}.state .slots .pic{width:64px}
 #cheer{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:#0b1613d9;animation:dusk .2s}#cheer>div{text-align:center;animation:pop .4s ease-out}#cheer .pic{width:min(440px,80vw)}#cheer h2{font-size:34px;text-wrap:balance}#cheer b{font-size:22px;color:var(--sun)}@keyframes dusk{from{opacity:0}}
 /* dialogs and badges */
 .prize{background:var(--sun);color:var(--ink);border-radius:12px;padding:6px 14px;font-weight:800}
@@ -60,28 +69,20 @@ main{padding-bottom:36px!important}
 .locked .pic{filter:brightness(0);opacity:.35}
 /* cards flying between the piles and the players */
 #fly{position:fixed;inset:0;z-index:5;pointer-events:none}.ghost{position:absolute;left:0;top:0;perspective:900px;filter:drop-shadow(0 8px 12px #0007);will-change:transform}
-.turnover{position:relative;height:100%;transform-style:preserve-3d}.ghost .card,.ghost .back{position:absolute;inset:0;height:100%;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.ghost .back{color:#fff;transform:rotateY(180deg)}
+.turnover{position:relative;height:100%;transform-style:preserve-3d}.ghost .card,.ghost .back{position:absolute;inset:0;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.ghost .back{color:#fff;transform:rotateY(180deg)}
 .whole{aspect-ratio:390/274}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-@media(max-width:860px){
-.rivals{grid-template-columns:1fr;gap:6px;margin:8px 0 6px}
-.rival,.r3 .rival{grid-template-columns:110px minmax(0,1fr);padding:3px 10px;max-width:none;text-align:center;align-content:center}.rival>.pic,.r3 .rival>.pic{width:70px;grid-row:1;margin:0 auto}.rival>div:not(.minis){grid-row:2;line-height:1.2}.rival .slots{justify-content:center;gap:3px}.rival .slots span{width:24px;height:18px;border-radius:5px}.rival .slots .pic{width:23px}.you .slots span{width:46px;height:33px}.you .slots .pic{width:44px;height:auto}.you .slots{margin:4px 0}#cheer h2{font-size:26px}.minis,.r3 .minis{grid-column:2;grid-row:1/3}.minis .card{height:78px}
-.table{display:block}.you .pic{height:100px}.you h2{font-size:21px}.you p{display:none}.turn{text-align:center;margin:6px 0 14px}.turn h2{font-size:19px}.turn p{font-size:14px}
-.zone{height:238px;margin-bottom:18px}.back{height:88px}.back .ico{width:48px}.card{height:128px}.end{gap:12px}.end .pic{width:150px}.end h2{font-size:24px}}
-@media(max-width:480px){.rival,.r3 .rival{padding:0 6px;column-gap:6px;grid-template-columns:76px minmax(0,1fr)}.rival>.pic,.r3 .rival>.pic{width:56px}.rival small{font-size:13px;white-space:normal}.minis{gap:5px}.minis .card{height:76px;padding:3px}.minis .card b{font-size:11px;line-height:14px}.card b.long{font-size:12px}.minis .card b.long{font-size:9.5px}.chip{padding:0 10px;font-size:14px}h1{order:-1;flex:1 1 calc(100% - 120px)}#sound,#lang{order:-1}#box ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#box li{padding:5px}#box small{font-size:13px}#box b{font-size:14px}.end{gap:7px!important}.end .pic{width:110px!important}.prize{font-size:14px;padding:3px 10px}.you .pic{height:104px}#top,#main{padding-inline:12px}h1{font-size:20px}.seg button{min-width:36px}.seg{gap:3px;font-size:14px}#top{justify-content:space-between;gap:6px}.seg b{min-width:22px}.row{gap:8px}.card{padding:4px}.card .pic{padding:3px}.card b,.back{font-size:13px}.tag,.num{font-size:13px}}
-@media(max-width:380px){h1{font-size:17px}.minis{gap:4px}.minis .card{padding:2px}.minis .card b{letter-spacing:-.03em}.seg{gap:2px}.seg button{min-width:33px}}
+@media(max-width:980px){
+.board,.board.r1,.board.r3,.board.r3.many,.board.many:not(.r3){--gap:8px;--cw:min(96px,calc((100vw - 190px)/4))}
+.rivals{grid-template-columns:1fr;gap:6px;margin:8px 0 12px}.rival,.r3 .rival{grid-template-columns:minmax(0,110px) auto;padding:5px 10px;max-width:none;text-align:center}.r3 .rival .minis{grid-column:2;grid-row:1/3}
+.rival>.pic{width:80px;margin:0 auto}.rival .slots{justify-content:center;gap:3px}.rival .slots span{width:24px;height:18px;border-radius:5px}.rival .slots .pic{width:23px}
+.turn{margin-bottom:18px}.turn h2{font-size:21px}.turn p{font-size:14px}.zone{margin-bottom:26px}.end h2{font-size:24px}.end{gap:9px}.end .pic{width:110px}#cheer h2{font-size:26px}
+.sets{padding-top:20px}.set{grid-template-columns:minmax(76px,130px) auto;gap:2px 10px;justify-content:center;padding:6px}.set .animal{grid-column:1;grid-row:1;width:100%}.set .state{grid-column:1;grid-row:2;text-align:center;font-size:13px;line-height:1.2}.set .row{grid-column:2;grid-row:1/3}.set .state p{display:none}.one .set .state b{font-size:15px}.one .set .animal{width:100%}.state .slots{justify-content:center;gap:4px}.state .slots span{width:32px;height:23px;border-radius:7px}.state .slots .pic{width:30px}
+.many .rival,.many.r3 .rival{display:flex;align-items:center;gap:6px;padding:4px 10px}.many .rival .name{width:84px;font-size:14px;text-align:left;flex:none}.many .pack,.many.r3 .pack{flex:1;display:block}.many .pack .pic{width:100%;max-width:110px;margin:0 auto}.many .rival .minis{display:none}}
+@media(max-width:480px){.board,.board.r1,.board.r3,.board.r3.many,.board.many:not(.r3){--gap:6px;--cw:calc((100vw - 142px)/4)}.rival,.r3 .rival{grid-template-columns:76px auto;column-gap:6px;padding:4px 5px}.rival>.pic{width:62px}.rival small{font-size:13px}.set{grid-template-columns:76px auto;gap:2px 6px;padding:5px 3px}.many .rival .name{width:64px}
+.chip{padding:0 10px;font-size:14px}h1{order:-1;flex:1 1 calc(100% - 120px);font-size:20px}#sound,#lang{order:-1}#top{justify-content:space-between;gap:6px}#top,#main{padding-inline:12px}.tag,.num{font-size:12px}.num{min-width:24px;padding:0 5px;line-height:20px}
+#box ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#box li{padding:5px}#box small{font-size:13px}#box b{font-size:14px}.prize{font-size:14px;padding:3px 10px}.way{flex-wrap:wrap}.seg{gap:3px;font-size:14px}.seg button{min-width:36px}.seg b{min-width:22px}}
+@media(max-width:380px){h1{font-size:17px}.seg{gap:2px}.seg button{min-width:33px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-/* several animals at the same time: one row of cards for each */
-.pile{position:relative}.held{position:absolute!important;left:0;z-index:2;margin:0!important;box-shadow:0 0 0 5px #fff,0 14px 24px #0009;transform:scale(1.06)}.held.deck{top:0}.held.up{bottom:0}.held.fresh{animation:turnup .35s ease-out}@keyframes turnup{from{transform:rotateY(90deg)}}
-.holding .back,.holding .card:not(.held){opacity:.35}.card.none{background:none;border:3px dashed #ffffff5c}
-.many .rival{display:block}.many .rival .name{display:block}.pack{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:center;border-radius:10px;padding:1px}.pack.done,.set.done{background:#ffd34d40}.many .minis,.many.r3 .minis{grid-column:auto;margin:4px 0}.many .minis .card{height:66px;padding:3px}.many .minis .card b{font-size:11px;line-height:13px;margin-top:2px;padding:0}.many .minis .card b.long{font-size:10px}.many .minis .card .pic{padding:1px}.many .minis .card.ok{outline-width:2px}
-.table.many{align-items:start}.table.many .turn{grid-column:1;align-self:center;margin:0}.table.many .turn h2{font-size:28px;text-wrap:balance}.table.many .zone{height:226px;margin-bottom:14px}.table.many .back{height:80px;gap:3px}.table.many .back .ico{width:50px}.table.many .zone .card{height:124px}.table.many .end{height:auto}
-.sets{grid-column:1/-1;display:grid;gap:14px;margin:0 -8px}.set{padding:5px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,620px);gap:0 28px;align-items:center;width:100%;border-radius:18px;color:#fff;text-align:center;opacity:1}
-.animal{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);align-items:center;gap:10px;font-size:18px;font-weight:800;text-align:left}.set .card{height:112px}.set .card.ok{outline-width:4px;outline-offset:-1px}
-.set.can{box-shadow:0 0 0 4px #fff;background:#ffffff1f}.set.can:hover{background:#ffffff3d}.pick .set.can .card:not(.goes){opacity:.55}.card.goes{box-shadow:0 0 0 4px #fff}
-.way button{padding:0 12px}
-@media(max-width:860px){.pack{grid-template-columns:minmax(0,1fr);text-align:center}.many .rival,.many.r3 .rival{display:flex;align-items:center;gap:6px;padding:4px 10px}.many .rival .name{width:84px;font-size:14px;text-align:left;flex:none}.many .pack{flex:1}.many .pack .pic{width:100%;max-width:110px;margin:0 auto}.many .minis,.many.r3 .minis{display:none}
-.table.many .turn{margin:6px 0 14px}.table.many .turn h2{font-size:19px}.table.many .zone{height:206px}.table.many .back{height:72px}.table.many .zone .card{height:112px}.set{grid-template-columns:92px minmax(0,1fr);gap:8px}.animal{display:block;text-align:center;font-size:13px;line-height:1.2}.set .card{height:92px}.set .card b{font-size:12px;margin-top:3px;padding:1px 0}.set .card b.long{font-size:10px}}
-@media(max-width:480px){.set{grid-template-columns:76px minmax(0,1fr)}.set .row{gap:5px}.set .card{padding:3px}.way{flex-wrap:wrap}.many .rival .name{width:64px}}
 .link{color:var(--soft);text-decoration:underline;min-height:44px;padding:0 12px}.credits{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:15px;line-height:1.35}.credits dt{font-weight:800}.credits dd{color:var(--soft);overflow-wrap:anywhere}.credits a{color:#fff}
