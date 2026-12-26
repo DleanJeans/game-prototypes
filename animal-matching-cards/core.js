@@ -8,11 +8,9 @@ const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = r
 /* ---------- tuning: change these first ---------- */
 const RULES = { copies: 1 }; // copies of each card. With 1, a part is on one player or in its piles
 const PARTS = ['head', 'body', 'front', 'hind'];
-const PART_NAME = { head: 'Head', body: 'Body', front: 'Front limbs', hind: 'Hind limbs' };
 // Shared animals keep their ids from animal-racing-board, so its speeds and abilities can be added back when racing returns
 // All are vertebrates with four limbs, so every part has a match on every other animal
-const ANIMALS = { cheetah: 'Cheetah', eagle: 'Eagle', croc: 'Crocodile', hippo: 'Hippo', kangaroo: 'Kangaroo', elephant: 'Elephant', frog: 'Frog', goat: 'Goat', shark: 'Shark', monkey: 'Monkey', turtle: 'Turtle', rabbit: 'Rabbit', giraffe: 'Giraffe', penguin: 'Penguin', fox: 'Fox', zebra: 'Zebra' };
-const KINDS = Object.keys(ANIMALS);
+const KINDS = ['cheetah', 'eagle', 'croc', 'hippo', 'kangaroo', 'elephant', 'frog', 'goat', 'shark', 'monkey', 'turtle', 'rabbit', 'giraffe', 'penguin', 'fox', 'zebra'];
 const MIN = 6; // fewest animals that still leaves draw piles for four players
 
 /* ---------- reading an animal ---------- */
@@ -25,7 +23,7 @@ const having = (p, k, a) => ({ ...p.parts, [k]: a }); // this player's parts wit
 /* ---------- setting up ---------- */
 // n = how many animals are in the game, picked at random
 function create(seed, seats, n = KINDS.length) {
-  const s = { v: 3, seed, r: seed | 0, round: 1, turn: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
+  const s = { v: 3, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
   n = Math.max(MIN, Math.min(KINDS.length, n)); const picked = shuffle(s, [...KINDS]).slice(0, n); s.kinds = KINDS.filter(a => picked.includes(a));
   // Everyone starts with four parts from four different animals. With few animals a deal can fail, so deal again until it works.
   do {
@@ -50,7 +48,7 @@ function grab(s, k) { // the top face-up card
   return swap(s, k, s.up[k].pop(), 'up');
 }
 function swap(s, k, a, from) {
-  const p = me(s); s.up[k].push(p.parts[k]); p.parts[k] = a; s.last = { who: s.turn, part: k, a, from };
+  const p = me(s); s.up[k].push(p.parts[k]); p.parts[k] = a; s.last = { who: s.turn, part: k, a, from }; s.moves = (s.moves || 0) + 1;
   if (best(p.parts).n === 4) { s.over = { who: s.turn, a }; s.phase = 'over'; return true; }
   return next(s);
 }
@@ -71,5 +69,5 @@ function bot(s) { // takes one whole turn
   return draw(s, from[ri(s, from.length)]);
 }
 
-globalThis.Core = { RULES, PARTS, PART_NAME, ANIMALS, KINDS, MIN, count, best, having, create, me, top, draw, grab, bot };
+globalThis.Core = { RULES, PARTS, KINDS, MIN, count, best, having, create, me, top, draw, grab, bot };
 })();
