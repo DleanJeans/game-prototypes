@@ -19,18 +19,20 @@ const count = (parts, a) => PARTS.filter(k => parts[k] === a).length;
 function best(parts) { // the animal these parts are closest to
   const a = PARTS.map(k => parts[k]).sort((x, y) => count(parts, y) - count(parts, x))[0]; return { a, n: count(parts, a) };
 }
-const having = (p, k, a) => ({ ...p.parts, [k]: a }); // this player's parts with one swapped
+const having = (parts, k, a) => ({ ...parts, [k]: a }); // these parts with one swapped
+const open = p => p.hands.map((_, h) => h).filter(h => best(p.hands[h]).n < 4); // the animals this player is still building
 
 /* ---------- setting up ---------- */
 // n = how many animals are in the game, picked at random. goal = how many animals a player must build to win
-function create(seed, seats, n = KINDS.length, goal = 1) {
-  const s = { v: 5, goal, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
+// together = build them all at the same time, each with its own four cards, instead of one after another
+function create(seed, seats, n = KINDS.length, goal = 1, together = false) {
+  together = together && goal > 1; const s = { v: 6, goal, together, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, held: null, last: null, over: null };
   n = Math.min(KINDS.length, Math.max(least(seats.length, goal), n)); const picked = shuffle(s, [...KINDS]).slice(0, n); s.kinds = KINDS.filter(a => picked.includes(a));
-  // Everyone starts with four parts from four different animals. With few animals a deal can fail, so deal again until it works.
+  // Every animal starts as four parts from four different animals. With few animals a deal can fail, so deal again until it works.
   do {
     PARTS.forEach(k => { s.deck[k] = shuffle(s, s.kinds.flatMap(a => Array(RULES.copies).fill(a))); });
-    s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, done: [], parts: Object.fromEntries(PARTS.map(k => [k, s.deck[k].pop()])) }));
-  } while (s.players.some(p => best(p.parts).n > 1));
+    s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, done: [], hands: Array.from({ length: together ? goal : 1 }, () => Object.fromEntries(PARTS.map(k => [k, s.deck[k].pop()]))) }));
+  } while (s.players.some(p => p.hands.some(x => best(x).n > 1)));
   PARTS.forEach(k => s.up[k] = [s.deck[k].pop()]);
   s.turn = s.first = ri(s, s.players.length); // going first helps, so it is random
   return s;
@@ -38,21 +40,27 @@ function create(seed, seats, n = KINDS.length, goal = 1) {
 const me = s => s.players[s.turn];
 const top = (s, k) => s.up[k].at(-1);
 
-/* ---------- a turn: take one card from a face-down or a face-up pile. It always replaces yours ---------- */
+/* ---------- a turn: take one card from a face-down or a face-up pile. It always replaces one of yours ---------- */
 function draw(s, k) { // blind, from the face-down pile
   if (s.phase !== 'draw') return false;
   if (!s.deck[k].length) { const t = s.up[k].pop(); s.deck[k] = shuffle(s, s.up[k]); s.up[k] = [t]; }
-  return swap(s, k, s.deck[k].pop(), 'deck');
+  return hold(s, k, s.deck[k].pop(), 'deck');
 }
 function grab(s, k) { // the top face-up card
   if (s.phase !== 'draw' || !top(s, k)) return false;
-  return swap(s, k, s.up[k].pop(), 'up');
+  return hold(s, k, s.up[k].pop(), 'up');
 }
-function swap(s, k, a, from) {
-  const p = me(s); s.up[k].push(p.parts[k]); p.parts[k] = a; s.last = { who: s.turn, part: k, a, from }; s.moves = (s.moves || 0) + 1;
-  if (best(p.parts).n === 4) {
+// With one animal to build the card goes straight on it. With more, the player sees the card and then picks an animal.
+function hold(s, part, a, from) {
+  const o = open(me(s)); s.held = { part, a, from }; s.phase = 'place'; if (o.length === 1) return place(s, o[0]);
+  s.last = { who: s.turn, hand: -1, part, a, from }; s.moves++; return true;
+}
+function place(s, h) {
+  const p = me(s), parts = p.hands[h]; if (s.phase !== 'place' || !parts || best(parts).n === 4) return false;
+  const { part: k, a, from } = s.held; s.held = null; s.up[k].push(parts[k]); parts[k] = a; s.last = { who: s.turn, hand: h, part: k, a, from }; s.moves++;
+  if (best(parts).n === 4) {
     p.done.push(a); if (p.done.length >= s.goal) { s.over = { who: s.turn, a }; s.phase = 'over'; return true; }
-    s.last.built = a; restart(s, p);
+    s.last.built = a; if (!s.together) restart(s, p);
   }
   return next(s);
 }
@@ -65,24 +73,32 @@ function restart(s, p) {
   let hand = find();
   // When the draw piles are too small for that, everything but the top face-up cards goes in first
   if (!hand || best(hand).n > 1) { PARTS.forEach(k => { const t = s.up[k].pop(); s.deck[k].push(...s.up[k]); s.up[k] = [t]; }); hand = find(); }
-  PARTS.forEach(k => { const d = s.deck[k]; d.splice(d.indexOf(hand[k]), 1); shuffle(s, d); }); p.parts = hand;
+  PARTS.forEach(k => { const d = s.deck[k]; d.splice(d.indexOf(hand[k]), 1); shuffle(s, d); }); p.hands = [hand];
 }
 function next(s) { s.turn = (s.turn + 1) % s.players.length; if (s.turn === s.first) s.round++; s.phase = 'draw'; return true; }
 
 /* ---------- a simple bot ---------- */
-function goal(s, p) { // most matching parts, then whichever missing parts are easiest to get
-  const gone = s.players.flatMap(q => q.done); let g = null; s.kinds.filter(a => !gone.includes(a)).forEach(a => {
-    let v = 0; PARTS.forEach(k => { v += p.parts[k] === a ? 10 : top(s, k) === a ? 3 : -s.players.filter(q => q !== p && q.parts[k] === a).length * 7 / RULES.copies; });
-    if (!g || v > g.v) g = { a, v };
-  }); return g.a;
+// For each animal it is building: the one with most matching parts, then whichever missing parts are easiest to get
+function goals(s, p) {
+  const gone = s.players.flatMap(q => q.done), g = {}, all = [];
+  open(p).forEach(h => s.kinds.filter(a => !gone.includes(a)).forEach(a => {
+    let v = 0; PARTS.forEach(k => { v += p.hands[h][k] === a ? 10 : top(s, k) === a ? 3 : -s.players.filter(q => q !== p && q.hands.some(x => x[k] === a)).length * 7 / RULES.copies; }); all.push({ h, a, v });
+  }));
+  all.sort((x, y) => y.v - x.v).forEach(({ h, a }) => { if (g[h] === undefined && !Object.values(g).includes(a)) g[h] = a; }); return g;
 }
-function bot(s) { // takes one whole turn
-  const p = me(s), a = goal(s, p), miss = PARTS.filter(k => p.parts[k] !== a), up = miss.find(k => top(s, k) === a);
-  if (up) return grab(s, up);
+function bot(s) { // takes one whole turn, or finishes one that somebody else began
+  const p = me(s), g = goals(s, p), at = s.moves, pick = l => l[ri(s, l.length)];
+  const miss = open(p).flatMap(h => PARTS.filter(k => p.hands[h][k] !== g[h]).map(k => ({ h, k })));
   // Give up a part the next player is not collecting, if there is a choice
-  const q = s.players[(s.turn + 1) % s.players.length], safe = miss.filter(k => p.parts[k] !== best(q.parts).a), from = safe.length ? safe : miss;
-  return draw(s, from[ri(s, from.length)]);
+  const q = s.players[(s.turn + 1) % s.players.length], wants = q.hands.map(x => best(x).a), safe = l => { const x = l.filter(({ h, k }) => !wants.includes(p.hands[h][k])); return pick(x.length ? x : l); };
+  // In a very long game it now and then tries something else, so two bots can't trade the same cards for ever
+  if (s.phase === 'draw') { const up = s.round > 40 && rnd(s) < .2 ? null : miss.find(({ h, k }) => top(s, k) === g[h]); if (up) grab(s, up.k); else draw(s, safe(miss).k); }
+  if (s.phase === 'place' && me(s) === p) {
+    const { part, a } = s.held, o = open(p), fits = o.find(h => g[h] === a), l = miss.filter(x => x.k === part);
+    place(s, fits ?? (l.length ? safe(l).h : o.sort((x, y) => best(p.hands[x]).n - best(p.hands[y]).n)[0]));
+  }
+  s.moves = at + 1; return true;
 }
 
-globalThis.Core = { RULES, PARTS, KINDS, least, count, best, having, create, me, top, draw, grab, bot };
+globalThis.Core = { RULES, PARTS, KINDS, least, count, best, having, open, create, me, top, draw, grab, place, bot };
 })();

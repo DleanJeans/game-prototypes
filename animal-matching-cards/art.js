@@ -79,7 +79,7 @@ const toes = (x, y, c, n = 3) => Array.from({ length: n }, (_, i) => L(`M${x + 2
 const FRONT = {
   cheetah: c => L('M0,0 L10,34', c.b, 25) + L('M10,34 L4,64', c.b, 15) + P('M-6,72 Q-6,58 8,58 Q24,60 24,72Z', c.b) + toes(8, 71, c.d, 2) + E(4, 14, 4, 3.4, c.d) + E(12, 30, 3.4, 3, c.d),
   eagle: c => P('M14,14 Q-2,-30 -34,-92 Q-46,-104 -52,-88 Q-66,-98 -70,-80 Q-86,-84 -84,-66 Q-100,-66 -92,-48 Q-106,-42 -92,-28 Q-98,-14 -80,-8 Q-50,18 -6,24Z', c.m) + P('M14,14 Q-6,-26 -30,-58 Q-54,-50 -62,-22 Q-40,12 -6,20Z', c.b) + L('M-36,-78 L-24,-44 M-60,-70 L-40,-38 M-78,-46 L-52,-24 M-80,-22 L-52,-8', c.d, 3.5),
-  croc: c => L('M0,0 L-12,34 L4,60', c.b, 26) + P('M-12,72 Q-10,56 6,56 L32,66 L34,72Z', c.b) + P('M20,72 l8,-8 l8,8z M8,72 l6,-7 l7,7z', '#fff6df') + E(-6, 28, 5, 4, c.m),
+  croc: c => L('M0,0 L-8,22 L4,38', c.b, 26) + P('M-12,50 Q-10,34 6,34 L32,44 L34,50Z', c.b) + P('M20,50 l8,-8 l8,8z M8,50 l6,-7 l7,7z', '#fff6df') + E(-5, 20, 5, 4, c.m),
   kangaroo: c => L('M0,0 L16,24 L38,14', c.b, 15) + E(44, 8, 14, 13, '#e23b4e') + E(37, 16, 6, 6, '#e23b4e') + L('M30,12 L38,24', '#fff', 5),
   elephant: c => P('M-20,-8 L20,-8 L20,62 Q22,72 10,72 L-14,72 Q-22,72 -20,62Z', c.b) + E(16, 69, 4, 4, c.l) + E(6, 69, 4, 4, c.l) + E(-5, 69, 4, 4, c.l) + L('M-10,34 h16 M-8,44 h16', c.m, 3.5),
   frog: c => L('M0,0 L14,30 L6,60', c.b, 14) + P('M-10,72 L2,54 L14,60 L34,72Z', c.l) + [[-10, 69], [6, 69], [20, 69], [34, 69]].map(p => E(...p, 5, 4, c.b)).join('') + L('M6,58 L-8,68 M6,58 L8,68 M6,58 L30,68', c.b, 4),
@@ -97,7 +97,7 @@ const FRONT = {
 const HIND = {
   cheetah: c => E(-2, 6, 25, 27, c.b) + L('M2,16 L-18,42 L-8,64', c.b, 15) + P('M-18,72 Q-16,58 -4,58 Q12,60 12,72Z', c.b) + toes(-4, 71, c.d, 2) + [[-10, -4], [6, 4], [-4, 14]].map(p => E(...p, 4, 3.6, c.d)).join(''),
   eagle: c => P('M-20,-12 Q22,-16 18,18 L6,42 l-6,-6 l-6,8 l-5,-9 Q-24,16 -20,-12Z', c.b) + L('M2,36 L2,62 M2,62 L24,70 M2,62 L6,71 M2,62 L-14,70', '#f5b321', 8) + L('M24,70 l5,1 M6,71 l4,1 M-14,70 l-5,1', '#4a3520', 4),
-  croc: c => E(-2, 8, 26, 22, c.b) + L('M-4,16 L-22,40 L-8,62', c.b, 23) + P('M-24,72 Q-20,56 -4,56 L26,66 L28,72Z', c.b) + P('M14,72 l8,-8 l8,8z M2,72 l6,-7 l7,7z', '#fff6df') + E(-8, 4, 5, 4, c.m),
+  croc: c => E(-2, 6, 26, 20, c.b) + L('M-4,14 L-15,28 L-8,40', c.b, 23) + P('M-24,50 Q-20,34 -4,34 L26,44 L28,50Z', c.b) + P('M14,50 l8,-8 l8,8z M2,50 l6,-7 l7,7z', '#fff6df') + E(-8, 4, 5, 4, c.m),
   kangaroo: c => E(0, 6, 31, 28, c.b, 24) + L('M10,22 L-24,44', c.b, 19) + L('M-24,44 L-18,64', c.b, 14) + P('M-26,72 Q-28,56 -10,58 L34,62 Q42,66 40,72Z', c.b) + L('M28,66 h8 M18,65 h4', c.d, 3),
   elephant: c => P('M-24,-10 L20,-10 L18,62 Q20,72 8,72 L-16,72 Q-24,72 -22,62Z', c.b) + E(14, 69, 4, 4, c.l) + E(4, 69, 4, 4, c.l) + E(-7, 69, 4, 4, c.l) + L('M-12,30 h16 M-14,40 h16', c.m, 3.5),
   frog: c => E(4, 6, 30, 17, c.b, 22) + L('M22,18 L-22,40', c.b, 17) + L('M-22,40 L-4,64', c.b, 12) + P('M-16,72 L-6,58 L10,60 L34,72Z', c.l) + L('M-4,62 L-14,69 M-4,62 L10,69 M-4,62 L32,69', c.b, 5) + E(8, 2, 6, 4.5, c.d) + E(-8, 34, 5, 4, c.d),
@@ -117,26 +117,30 @@ const LIMB = { front: FRONT, hind: HIND };
 // The bodies whose light belly reaches where a limb joins, and the few limbs that still miss it
 const BELLY = { front: 'eagle croc hippo kangaroo elephant frog shark monkey turtle rabbit penguin fox', hind: 'croc hippo elephant frog shark turtle rabbit penguin' };
 const MISS = { front: { elephant: 'kangaroo monkey' }, hind: { rabbit: 'cheetah eagle croc goat monkey giraffe fox zebra' } };
+// How far each limb reaches down from its joint
+const reach = a => a === 'croc' ? 50 : 72;
 const at = (x, y, g, more = '') => `<g transform="translate(${x} ${y})${more}">${g}</g>`;
 
 // A whole animal from four parts. Everything takes its colour and size from the body.
 function animal(parts, scale = 1) {
-  const c = pal(parts.body), f = { ...c, b: c.far, l: c.m, m: c.d }, [nx, ny, fx, fy, hx, hy] = J[parts.body], k = SKIN[parts.body][3] * scale, g = 72 + hy;
+  const c = pal(parts.body), f = { ...c, b: c.far, l: c.m, m: c.d }, [nx, ny, fx, fy, hx, hy] = J[parts.body], k = SKIN[parts.body][3] * scale, g = reach(parts.hind) + hy;
   // Wings, flippers and boxing arms do not touch the ground, so that animal rears up on its hind limbs.
   // A penguin body then stands straight, with its arms hanging down and its head level.
   const lean = parts.front === 'eagle' ? -13 : parts.front === 'kangaroo' ? -17 : parts.front === 'penguin' ? -18 : 0, tall = lean && parts.body === 'penguin', up = tall ? -52 : lean, hang = tall ? (parts.front === 'penguin' ? 46 : 34) : 0, drop = hy - fy;
-  const limb = (set, p, x, y, joint) => at(x, y, joint ? `<g mask="url(#joint-${joint})">${set(p)}</g>` : set(p), set === FRONT[parts.front] && hang ? ` rotate(${hang})` : '');
+  // With one short pair of limbs the body tilts until all the feet are on the ground
+  const tilt = lean ? 0 : Math.asin((reach(parts.hind) - reach(parts.front)) / (fx - hx)) * 180 / Math.PI, turn = up || tilt;
+  const limb = (set, p, x, y, joint) => at(x, y, joint ? `<g mask="url(#joint-${joint})">${set(p)}</g>` : set(p), set === FRONT[parts.front] && (hang || tilt) ? ` rotate(${hang || -tilt})` : '');
   // Only limbs that lie over a light belly fade into it. A turtle's always do, just below its shell
   const joint = k => tall && (k === 'hind' || parts.front === 'penguin') ? '' : parts.body === 'turtle' ? 'shell' : !BELLY[k].includes(parts.body) || MISS[k][parts.body]?.includes(parts[k]) ? '' : parts[k] === 'kangaroo' && k === 'front' ? 'arm' : 'leg';
   const F = FRONT[parts.front], H = HIND[parts.hind], y = fy + (up ? 0 : drop), wing = parts.front === 'eagle', tail = parts.hind === 'shark'; // the shark's hind limb is one tail behind the body
   // Far legs start further in than the near ones, so the body always covers where they join it
   const farX = wing ? 16 : up ? 8 : -17;
-  const top = set => at(nx, ny, set[parts.head](c), up ? ` rotate(${-up * (tall ? 1 : .8)})` : '');
+  const top = set => at(nx, ny, set[parts.head](c), turn ? ` rotate(${-turn * (tall ? 1 : .8)})` : '');
   // Each near leg is drawn twice: whole behind the body, then over it with its top fading out. So the belly and the markings
   // show through the joint, and any part of the leg outside the body stays solid.
   const fs = tall ? fx - 9 : fx, ys = tall ? y - 11 : y; // shoulders sit further back on a standing penguin
   const torso = limb(F, f, fx + farX, y) + (wing ? '' : limb(F, c, fs, ys)) + top(NECK) + BODY[parts.body](c) + (wing ? '' : limb(F, c, fs, ys, joint('front'))) + top(HEAD) + (wing ? limb(F, c, fx - 6, y) : '');
-  return `<g transform="scale(${k}) translate(0 ${-g})">${tail ? '' : limb(H, f, hx + 18, hy)}${limb(H, c, hx, hy)}<g transform="rotate(${up} ${hx} ${hy})">${torso}</g>${tail ? '' : limb(H, c, hx, hy, joint('hind'))}</g>`;
+  return `<g transform="scale(${k}) translate(0 ${-g})">${tail ? '' : limb(H, f, hx + 18, hy)}${limb(H, c, hx, hy)}<g transform="rotate(${turn} ${hx} ${hy})">${torso}</g>${tail ? '' : limb(H, c, hx, hy, joint('hind'))}</g>`;
 }
 // The fades. The page needs these once, see app.js.
 const fade = (id, grad) => `<mask id="joint-${id}" maskUnits="userSpaceOnUse" x="-150" y="-150" width="320" height="260"><rect x="-150" y="-150" width="320" height="260" fill="url(#fade-${id})"/></mask>${grad}`;
