@@ -37,10 +37,18 @@ function rivals(g) {
   const n = g.players.length, rs = g.players.slice(1).map((_, i) => g.players[(seat() + 1 + i) % n]); // in the order they play after you
   return `<section class="rivals r${rs.length}" style="--n:${rs.length}" aria-label="${T.rivals}">${rs.map(p => {
     const on = p.i === g.turn && !g.over ? 'on' : '', b = C.best(p.hands[0]);
-    if (g.together) return `<div class="rival ${on}"><b class="name">${esc(who(p))}</b>${p.hands.map((x, h) => `<div class="pack ${C.best(x).n === 4 ? 'done' : ''}"><div id="pic-${p.i}-${h}">${Art.pic(x)}</div><div class="minis">${four(g, p, h)}</div></div>`).join('')}</div>`;
-    return `<div class="rival ${on}">${Art.pic(p.hands[0])}<div><b class="name">${esc(who(p))}</b><small class="${b.n > 2 ? 'hot' : ''}">${status(p.hands[0])}</small>${slots(g, p)}</div><div class="minis">${four(g, p, 0)}</div></div>`;
-  }).join('')}</section>`;
+    if (g.together) return `<div class="rival ${on}" data-peek="${p.i}"><b class="name">${esc(who(p))}</b>${p.hands.map((x, h) => `<div class="pack ${C.best(x).n === 4 ? 'done' : ''}"><div id="pic-${p.i}-${h}">${Art.pic(x)}</div><div class="minis">${four(g, p, h)}</div></div>`).join('')}</div>`;
+    return `<div class="rival ${on}" data-peek="${p.i}">${Art.pic(p.hands[0])}<div><b class="name">${esc(who(p))}</b><small class="${b.n > 2 ? 'hot' : ''}">${status(p.hands[0])}</small>${slots(g, p)}</div><div class="minis">${four(g, p, 0)}</div></div>`;
+  }).join('')}</section>${S.peeked ? '' : `<p class="hint">${T.holdHint}</p>`}`;
 }
+// On a phone rivals have mini cards. Holding a finger on a rival shows them at full size until it is lifted
+let peek = null, hold = null;
+function look() {
+  const g = game(), p = peek && g && (!net || net.view === 'game') && g.players[peek.i]; if (!p) return unlook();
+  let el = $('#peek'); if (!el) { el = document.createElement('div'); el.id = 'peek'; document.body.append(el); }
+  el.innerHTML = `<div class="board"><h2>${esc(who(p))}</h2>${p.hands.map(x => `<div class="set ${g.together && C.best(x).n === 4 ? 'done' : ''}"><span class="animal">${Art.pic(x)}</span><span class="row">${SHOW.map(k => card(k, x[k], matched(x, k) ? 'ok' : '')).join('')}</span><div class="state"><b>${status(x)}</b></div></div>`).join('')}</div>`; fit();
+}
+function unlook() { clearTimeout(hold); peek = null; $('#peek')?.remove(); }
 
 /* ---------- the middle: a face-down and a face-up pile for each part ---------- */
 function piles(g) {
@@ -80,7 +88,7 @@ function bar() {
 function render() {
   const id = document.activeElement?.id, g = game(); speak(); $('#top').innerHTML = bar();
   if (!g || net && net.view !== 'game') $('#main').innerHTML = roomPage(); else table(g);
-  fit(); pop = false; shown = undefined; if (id) document.getElementById(id)?.focus({ preventScroll: true });
+  fit(); if (peek) look(); pop = false; shown = undefined; if (id) document.getElementById(id)?.focus({ preventScroll: true });
 }
 function table(g) {
   const p = g.players[seat()], mid = g.over ? ending(g) : piles(g), turn = `<div class="turn"><h2>${esc(headline(g))}</h2><p>${esc(did(g))}</p></div>`, place = g.phase === 'place' && g.turn === seat();
@@ -116,7 +124,7 @@ function turn(play) {
   const seated = game().turn, hands = game().players[seated].hands, had = hands.map(x => C.best(x).n), waited = !!game().held; if (busy || !play(game())) return;
   const g = game(); if (net?.host) tellGame();
   if (g.held) { const l = g.held, loud = seated === seat() ? 1 : .5; Sound.fx('flip', 0, loud); Sound.animal(l.a, .15, loud); flow(); $('#held')?.classList.add('fresh'); return; } // the card is picked, but not placed yet
-  const { part: k, a, hand: h } = g.last, from = waited ? 'up' : g.last.from, old = C.top(g, k), seen = $(`#at-${seated}-${h}-${k}`), slot = seen?.offsetParent ? seen : $(`#pic-${seated}-${h}`), pile = $(`#up-${k}`), src = waited ? $('#held') : from === 'deck' ? $(`#dk-${k}`) : pile;
+  const { part: k, a, hand: h } = g.last, from = waited ? 'up' : g.last.from, old = C.top(g, k), slot = $(`#at-${seated}-${h}-${k}`), pile = $(`#up-${k}`), src = waited ? $('#held') : from === 'deck' ? $(`#dk-${k}`) : pile;
   const mine = seated === seat(), loud = mine ? 1 : .5, built = g.last.built, better = mine && !g.over && !built && C.best(g.players[seated].hands[h]).n > had[h];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !slot || !src || !slot.animate, lasts = calm ? 0 : MS[from] / 1000;
   if (from === 'deck' && !calm) { Sound.fx('flip', .08, loud); Sound.animal(a, .3, loud); Sound.fx('slide', lasts * .62, loud); } else { Sound.fx('slide', 0, loud); if (!waited) Sound.animal(a, .1, loud); }
@@ -130,7 +138,7 @@ function turn(play) {
   const ghost = (kind, z) => { const d = document.createElement('div'); d.className = 'ghost board'; d.style.cssText = `--cw:${home.width}px;--ch:${home.height}px;width:${home.width}px;height:${home.height}px;z-index:${z}`; d.innerHTML = `<div class="turnover">${card(k, kind)}<div class="back">${back(k)}</div></div>`; box.append(d); return d; };
   const A = spot(src), B = spot(slot), P = spot(pile), fly = ghost(a, 2), out = ghost(old, 1);
   // What is left behind: an empty place in the hand, and the next face-up card if the top one was taken
-  if (slot === seen) slot.style.visibility = 'hidden'; if (waited) src.style.visibility = 'hidden'; document.querySelectorAll('.live').forEach(e => e.classList.remove('live')); document.querySelectorAll('.zone .tag').forEach(e => e.remove());
+  slot.style.visibility = 'hidden'; if (waited) src.style.visibility = 'hidden'; document.querySelectorAll('.live').forEach(e => e.classList.remove('live')); document.querySelectorAll('.zone .tag').forEach(e => e.remove());
   if (from === 'up' && !waited) { const under = g.up[k].at(-2); if (under) { pile.style.setProperty('--c', Art.SKIN[under][0]); pile.innerHTML = `${Art.part(k, under)}${label(under)}`; } else pile.style.opacity = 0; }
   const ease = 'cubic-bezier(.45,.05,.3,1)', opt = { duration: ms, fill: 'both', easing: 'linear' };
   if (from === 'deck') { // lift, turn over, hold long enough to read, then go
@@ -138,10 +146,10 @@ function turn(play) {
     fly.animate([{ transform: to(A), easing: 'ease-out' }, { transform: to(up), offset: .3 }, { transform: to(up), offset: .58, easing: ease }, { transform: to(B) }], opt);
     fly.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0)', offset: .32 }, { transform: 'rotateY(0)' }], opt);
   } else fly.animate([{ transform: to(A), easing: ease }, { transform: to(B) }], opt);
-  const start = from === 'deck' ? .5 : .12;
+  const start = from === 'deck' ? .5 : .12, mini = slot.getBoundingClientRect().width < home.width * .95;
   out.animate([{ transform: to(B) }, { transform: to(B), offset: start, easing: ease }, { transform: to(P) }], opt);
-  // On a phone a rival's cards are not shown, only the animal: there the card fades into it, and the old one out of it
-  if (slot !== seen) { fly.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], opt); out.animate([{ opacity: 0 }, { opacity: 0, offset: start }, { opacity: 1, offset: Math.min(1, start + .25) }, { opacity: 1 }], opt); }
+  // Cards never change size, so on a phone they fade into a rival's mini card, and the old one fades out of it
+  if (mini) { fly.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], opt); out.animate([{ opacity: 0 }, { opacity: 0, offset: start }, { opacity: 1, offset: Math.min(1, start + .25) }, { opacity: 1 }], opt); }
   timer = setTimeout(() => { if (built) cheer(seated, built); else { land(); flow(); } }, ms + 30);
 }
 // A moment for a finished animal before its player gets new cards
@@ -335,6 +343,17 @@ function boot() {
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && !['draw', 'grab', 'place', 'sound'].includes(b.dataset.a)) Sound.fx('tap'); if (b && !b.disabled) act[b.dataset.a](b.dataset.v); });
     document.addEventListener('input', e => { if (e.target.id === 'name') { S.name = e.target.value; save(); } if (e.target.id === 'code') net.typed = e.target.value; });
     document.addEventListener('submit', e => { e.preventDefault(); const code = Net.readCode(net.typed || ''); if (code) enter(code); else { net.error = 'errCode'; render(); } });
+    const phone = matchMedia('(max-width:980px)');
+    document.addEventListener('pointerdown', e => {
+      const r = e.target.closest?.('[data-peek]'); unlook(); if (!r || !phone.matches || e.button) return; const i = +r.dataset.peek, { pointerId: id, clientX: x, clientY: y } = e;
+      hold = setTimeout(() => { peek = { i, id }; S.peeked = true; save(); $('.hint')?.remove(); try { document.documentElement.setPointerCapture(id); } catch {} look(); }, 280); peekFrom = [x, y];
+      // On the touched card itself, because it still gets these events after the page is redrawn and the card is gone
+      e.target.addEventListener('touchmove', m => { if (peek && m.cancelable) m.preventDefault(); }, { passive: false }); ['touchend', 'touchcancel'].forEach(k => e.target.addEventListener(k, unlook));
+    });
+    let peekFrom = [0, 0]; // a finger that moves before the cards open is scrolling
+    document.addEventListener('pointermove', e => { if (!peek && Math.hypot(e.clientX - peekFrom[0], e.clientY - peekFrom[1]) > 10) clearTimeout(hold); });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(k => document.addEventListener(k, unlook)); addEventListener('blur', unlook);
+    document.addEventListener('contextmenu', e => { if (phone.matches && e.target.closest?.('[data-peek],#peek')) e.preventDefault(); });
     const hover = e => { if (e.pointerType === 'touch') return; const b = e.target.closest?.('[data-try]'), t = b && !b.disabled && !busy ? b.dataset.try : undefined; if (t !== shown) preview(shown = t); };
     document.addEventListener('pointerover', hover); document.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) hover(e); });
   };
