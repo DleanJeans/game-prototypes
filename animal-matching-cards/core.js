@@ -11,7 +11,8 @@ const PARTS = ['head', 'body', 'front', 'hind'];
 // Shared animals keep their ids from animal-racing-board, so its speeds and abilities can be added back when racing returns
 // All are vertebrates with four limbs, so every part has a match on every other animal
 const KINDS = ['cheetah', 'eagle', 'croc', 'hippo', 'kangaroo', 'elephant', 'frog', 'goat', 'shark', 'monkey', 'turtle', 'rabbit', 'giraffe', 'penguin', 'fox', 'zebra'];
-const MIN = 6; // fewest animals that still leaves draw piles for four players
+// Fewest animals that always leave cards to draw. Finished animals leave the game, so longer games need more of them
+const least = (players, goal) => Math.max(6, players * goal + 2);
 
 /* ---------- reading an animal ---------- */
 const count = (parts, a) => PARTS.filter(k => parts[k] === a).length;
@@ -23,8 +24,8 @@ const having = (p, k, a) => ({ ...p.parts, [k]: a }); // this player's parts wit
 /* ---------- setting up ---------- */
 // n = how many animals are in the game, picked at random. goal = how many animals a player must build to win
 function create(seed, seats, n = KINDS.length, goal = 1) {
-  const s = { v: 4, goal, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
-  n = Math.max(MIN, Math.min(KINDS.length, n)); const picked = shuffle(s, [...KINDS]).slice(0, n); s.kinds = KINDS.filter(a => picked.includes(a));
+  const s = { v: 5, goal, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
+  n = Math.min(KINDS.length, Math.max(least(seats.length, goal), n)); const picked = shuffle(s, [...KINDS]).slice(0, n); s.kinds = KINDS.filter(a => picked.includes(a));
   // Everyone starts with four parts from four different animals. With few animals a deal can fail, so deal again until it works.
   do {
     PARTS.forEach(k => { s.deck[k] = shuffle(s, s.kinds.flatMap(a => Array(RULES.copies).fill(a))); });
@@ -55,22 +56,22 @@ function swap(s, k, a, from) {
   }
   return next(s);
 }
-// After building an animal: a new mixed-up hand from the draw piles, and the finished animal's cards are shuffled back in.
+// After building an animal its cards are out of the game, and the player gets a new mixed-up hand from the draw piles.
 function restart(s, p) {
-  const back = p.parts, find = () => { // the most mixed hand out of many tries
+  const find = () => { // the most mixed hand out of many tries
     let hand = null; if (PARTS.every(k => s.deck[k].length)) for (let i = 0; i < 80 && !(hand && best(hand).n === 1); i++) { const h = Object.fromEntries(PARTS.map(k => [k, s.deck[k][ri(s, s.deck[k].length)]])); if (!hand || best(h).n < best(hand).n) hand = h; }
     return hand;
   };
-  let hand = find(), early = !hand || best(hand).n > 1;
-  // With few animals the draw piles are too small for that, so everything but the top face-up cards goes in first
-  if (early) { PARTS.forEach(k => { const t = s.up[k].pop(); s.deck[k].push(back[k], ...s.up[k]); s.up[k] = [t]; }); hand = find(); }
-  PARTS.forEach(k => { const d = s.deck[k]; d.splice(d.indexOf(hand[k]), 1); if (!early) d.push(back[k]); shuffle(s, d); }); p.parts = hand;
+  let hand = find();
+  // When the draw piles are too small for that, everything but the top face-up cards goes in first
+  if (!hand || best(hand).n > 1) { PARTS.forEach(k => { const t = s.up[k].pop(); s.deck[k].push(...s.up[k]); s.up[k] = [t]; }); hand = find(); }
+  PARTS.forEach(k => { const d = s.deck[k]; d.splice(d.indexOf(hand[k]), 1); shuffle(s, d); }); p.parts = hand;
 }
 function next(s) { s.turn = (s.turn + 1) % s.players.length; if (s.turn === s.first) s.round++; s.phase = 'draw'; return true; }
 
 /* ---------- a simple bot ---------- */
 function goal(s, p) { // most matching parts, then whichever missing parts are easiest to get
-  let g = null; s.kinds.forEach(a => {
+  const gone = s.players.flatMap(q => q.done); let g = null; s.kinds.filter(a => !gone.includes(a)).forEach(a => {
     let v = 0; PARTS.forEach(k => { v += p.parts[k] === a ? 10 : top(s, k) === a ? 3 : -s.players.filter(q => q !== p && q.parts[k] === a).length * 7 / RULES.copies; });
     if (!g || v > g.v) g = { a, v };
   }); return g.a;
@@ -83,5 +84,5 @@ function bot(s) { // takes one whole turn
   return draw(s, from[ri(s, from.length)]);
 }
 
-globalThis.Core = { RULES, PARTS, KINDS, MIN, count, best, having, create, me, top, draw, grab, bot };
+globalThis.Core = { RULES, PARTS, KINDS, least, count, best, having, create, me, top, draw, grab, bot };
 })();

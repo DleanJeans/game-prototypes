@@ -7,10 +7,10 @@ for (let g = 0; g < G; g++) {
   while (!s.over && n++ < 5000) {
     if (!C.bot(s)) throw new Error(`stuck in ${s.phase}, seed ${s.seed}`);
     if (!s.over && s.players.some(p => C.best(p.parts).n === 4)) throw new Error('dealt a whole animal');
-    for (const k of C.PARTS) for (const a of s.kinds) { const n = [...s.deck[k], ...s.up[k], ...s.players.map(p => p.parts[k])].filter(x => x === a).length; if (n !== C.RULES.copies) throw new Error(`${n} copies of ${a} ${k}`); }
+    for (const k of C.PARTS) for (const a of s.kinds) { const n = [...s.deck[k], ...s.up[k], ...s.players.map(p => p.parts[k])].filter(x => x === a).length; if (n !== (s.players.some(p => p.done.includes(a)) && !(s.over?.a === a) ? 0 : C.RULES.copies)) throw new Error(`${n} copies of ${a} ${k}`); }
   }
   if (!s.over) { stuck++; continue; }
   len.push(s.round); order[(s.over.who - s.first + P) % P]++; by[s.over.a] = (by[s.over.a] || 0) + 1;
 }
 len.sort((a, b) => a - b); const q = f => len[Math.floor(len.length * f)];
-console.log({ games: G, players: P, animals: A, toBuild: B, unfinished: stuck, rounds: { p10: q(.1), median: q(.5), p90: q(.9), max: len.at(-1) }, winsByTurnOrder: order, winsByAnimal: by });
+console.log({ games: G, players: P, animals: Math.max(A, C.least(P, B)), toBuild: B, unfinished: stuck, rounds: { p10: q(.1), median: q(.5), p90: q(.9), max: len.at(-1) }, winsByTurnOrder: order, winsByAnimal: by });
