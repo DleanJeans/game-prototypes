@@ -307,6 +307,7 @@ function invited() { // a link to a room, or to the online page
 }
 function boot() {
   const start = d => {
+    document.body.insertAdjacentHTML('afterbegin', Art.defs);
     S = { ...S, ...load(), ...(d?.S || {}) }; speak(); if (S.g?.v !== 4) S.g = C.create(Math.floor(Math.random() * 2 ** 31), [{ name: '' }, ...NAMES.slice(0, S.rivals).map(name => ({ name, bot: true }))], S.animals, S.goal);
     invited() ? render() : flow();
     addEventListener('hashchange', () => { if ((!net || net.view === 'setup') && invited()) { clearTimeout(timer); land(); render(); } });

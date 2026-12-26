@@ -120,11 +120,22 @@ function animal(parts, scale = 1) {
   const c = pal(parts.body), f = { ...c, b: c.far, l: c.m, m: c.d }, [nx, ny, fx, fy, hx, hy] = J[parts.body], k = SKIN[parts.body][3] * scale, g = 72 + hy;
   // Wings, flippers and boxing arms do not touch the ground, so that animal rears up on its hind limbs.
   const up = parts.front === 'eagle' ? -13 : parts.front === 'kangaroo' ? -17 : parts.front === 'penguin' ? -18 : 0, drop = hy - fy;
-  const fr = (p, x) => at(fx + x, fy + (up ? 0 : drop), FRONT[parts.front](p));
+  const limb = (set, p, x, y, joint) => at(x, y, joint ? `<g mask="url(#joint-${joint})">${set(p)}</g>` : set(p));
+  // A turtle's legs fade in below its shell
+  const joint = parts.body === 'turtle' ? 'shell' : 'leg';
+  const F = FRONT[parts.front], H = HIND[parts.hind], y = fy + (up ? 0 : drop), wing = parts.front === 'eagle';
+  // Far legs start further in than the near ones, so the body always covers where they join it
+  const farX = wing ? 16 : up ? 8 : -17;
   const top = set => at(nx, ny, set[parts.head](c), up ? ` rotate(${-up * .8})` : '');
-  const torso = fr(f, 16) + top(NECK) + BODY[parts.body](c) + (parts.front === 'eagle' ? '' : fr(c, 0)) + top(HEAD) + (parts.front === 'eagle' ? fr(c, -6) : '');
-  return `<g transform="scale(${k}) translate(0 ${-g})">${at(hx + 18, hy, HIND[parts.hind](f))}<g transform="rotate(${up} ${hx} ${hy})">${torso}</g>${at(hx, hy, HIND[parts.hind](c))}</g>`;
+  // Each near leg is drawn twice: whole behind the body, then over it with its top fading out. So the belly and the markings
+  // show through the joint, and any part of the leg outside the body stays solid.
+  const torso = limb(F, f, fx + farX, y) + (wing ? '' : limb(F, c, fx, y)) + top(NECK) + BODY[parts.body](c) + (wing ? '' : limb(F, c, fx, y, parts.front === 'kangaroo' ? 'arm' : joint)) + top(HEAD) + (wing ? limb(F, c, fx - 6, y) : '');
+  return `<g transform="scale(${k}) translate(0 ${-g})">${limb(H, f, hx + 18, hy)}${limb(H, c, hx, hy)}<g transform="rotate(${up} ${hx} ${hy})">${torso}</g>${limb(H, c, hx, hy, joint)}</g>`;
 }
+// The fades. The page needs these once, see app.js.
+const fade = (id, grad) => `<mask id="joint-${id}" maskUnits="userSpaceOnUse" x="-150" y="-150" width="320" height="260"><rect x="-150" y="-150" width="320" height="260" fill="url(#fade-${id})"/></mask>${grad}`;
+const stops = '<stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/>';
+const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${fade('leg', `<linearGradient id="fade-leg" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="0" y2="24">${stops}</linearGradient>`)}${fade('shell', `<linearGradient id="fade-shell" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="22">${stops}</linearGradient>`)}${fade('arm', `<radialGradient id="fade-arm" gradientUnits="userSpaceOnUse" cx="0" cy="-4" r="26">${stops}</radialGradient>`)}</defs></svg>`;
 const pic = (parts, cls = '') => `<svg class="pic whole ${cls}" viewBox="-190 -258 390 274" aria-hidden="true"><ellipse cx="0" cy="2" rx="105" ry="9" fill="#0002"/><g>${animal(parts)}</g></svg>`;
 // Frames for the cards. Each head has its own, so small and large heads both fill the card.
 const HEAD_BOX = { cheetah: '-18 -84 104 92', eagle: '-22 -86 106 92', croc: '-8 -67 132 92', hippo: '-18 -89 134 105', kangaroo: '-18 -113 104 112', elephant: '-42 -80 158 136', frog: '-22 -70 104 92', goat: '-34 -87 114 119', shark: '-22 -65 142 92', monkey: '-23 -98 104 92', turtle: '-18 -86 104 92', rabbit: '-29 -120 104 122', giraffe: '-21 -124 111 92', penguin: '-19 -86 105 92', fox: '-18 -102 117 102', zebra: '-16 -96 111 105' };
@@ -136,6 +147,6 @@ const part = (k, a) => `<svg class="pic" viewBox="${box(k, a)}" aria-hidden="tru
 // A plain animal with one part picked out, used wherever the game means "a head", "hind limbs" and so on
 const sign = (k, on = '#e0304e', off = '#2b234033') => { const f = p => p === k ? on : off; return `<path d="M-19,2 L-22,18" stroke="${f('hind')}" stroke-width="8" stroke-linecap="round"/><path d="M-10,4 L-10,18" stroke="${f('hind')}" stroke-width="8" stroke-linecap="round"/><path d="M6,4 L6,18 M15,2 L17,18" stroke="${f('front')}" stroke-width="8" stroke-linecap="round"/><rect x="-27" y="-11" width="46" height="19" rx="9.5" fill="${f('body')}"/><path d="M14,-8 L16,-22 L22,-17 L34,-15 Q37,-6 26,-4 L20,2Z" fill="${f('head')}"/>`; };
 const icon = (k, box = '-30 -26 70 50') => `<svg class="ico" viewBox="${box}" aria-hidden="true">${sign(k)}</svg>`;
-return { SKIN, animal, pic, part, icon };
+return { SKIN, animal, pic, part, icon, defs };
 })();
 if (typeof module !== 'undefined') module.exports = Art;
