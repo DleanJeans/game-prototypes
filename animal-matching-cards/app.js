@@ -3,7 +3,7 @@ const App = (() => {
 const C = Core, KEY = 'animal-matching-cards-1', SITE = 'https://dleanjeans.github.io/game-prototypes/animal-matching-cards/';
 // Left to right as on the drawn animal, which faces right
 const SHOW = [...C.PARTS].reverse(), NAMES = ['Moss', 'Biscuit', 'Dynamo'], SEATS = 4;
-let S = { rivals: 2, animals: C.KINDS.length, goal: 1, together: false, hidden: false, g: null, lang: null, name: '', sound: true, won: {} }, timer = null, pop = false, shown, busy = false;
+let S = { rivals: 2, animals: C.KINDS.length, goal: 1, together: false, hidden: false, g: null, lang: null, name: '', sound: true, shared: false, won: {} }, timer = null, pop = false, shown, busy = false;
 let prize = null; // what the last finished game earned
 let net = null; // the online room this page is in, or null when playing against bots
 const $ = q => document.querySelector(q);
@@ -11,6 +11,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); // names come from other people
 const game = () => net ? net.g : S.g, seat = () => net ? net.seat : 0;
+
+// Friends in the same room can let only the host's device make sounds, or every sound plays several times at once
+const shared = () => !!net && !!(net.host ? S.shared : net.shared), silent = () => shared() && !net.host;
+const hush = () => Sound.mute(!S.sound || silent());
 
 /* ---------- words ---------- */
 const lang = () => S.lang || ((navigator.languages?.[0] || navigator.language || 'en').toLowerCase().startsWith('vi') ? 'vi' : 'en');
@@ -28,7 +32,7 @@ const card = (k, a, cls = '', more = '', id = '') => `<div class="card ${cls}" $
 const back = k => `${Art.icon(k).replace(/#e0304e/g, '#ffd34d').replace(/#2b234033/g, '#ffffff55')}${PN(k)}`;
 // A card in a player's hand that this player may not see
 const secret = (k, cls = '', id = '') => `<div class="back ${cls}" ${id && `id="${id}"`}>${back(k)}</div>`;
-const tag = n => n > 1 ? `<span class="tag">${T.of4(n)}</span>` : '';
+const tag = n => n > 1 ? `<span class="tag">${n}/4</span>` : '';
 
 // Animals already built, when a game needs more than one
 const whole = a => Art.pic({ head: a, body: a, front: a, hind: a });
@@ -56,9 +60,9 @@ function unlook() { clearTimeout(hold); peek = null; $('#peek')?.remove(); }
 function piles(g) {
   const mine = g.turn === seat() && g.phase === 'draw', p = g.players[seat()], off = mine ? '' : 'disabled', l = g.held;
   return `<div class="zone row ${mine ? 'live' : ''} ${l ? 'holding' : ''}">${SHOW.map(k => {
-    const a = C.top(g, k), n = a && Math.max(0, ...C.open(p).map(h => C.count(C.having(p.hands[h], k, a), a))), left = g.deck[k].length;
+    const a = C.top(g, k), n = a && Math.max(0, ...C.open(p).map(h => C.count(C.having(p.hands[h], k, a), a))), left = g.deck[k].length, pile = g.up[k].length;
     return `<div class="pile"><button class="back" id="dk-${k}" data-a="draw" data-v="${k}" ${off} aria-label="${T.drawFrom(low(PN(k)), left)}" title="${T.left(left)}"><span class="num">${left}</span>${back(k)}</button>
-${a ? `<button class="card ${n > 1 ? 'pair' : ''}" id="up-${k}" data-a="grab" data-v="${k}" ${g.together ? '' : `data-try="0 ${k} ${a}"`} style="--c:${Art.SKIN[a][0]}" ${off} aria-label="${T.take(thing(k, a))}">${mine ? tag(n) : ''}${Art.part(k, a)}${label(a)}</button>` : `<div class="card none" id="up-${k}"></div>`}${l?.part === k ? l.a ? card(k, l.a, `held ${l.from}`, '', 'held') : secret(k, `held ${l.from}`, 'held') : ''}</div>`;
+${a ? `<button class="card ${n > 1 ? 'pair' : ''}" id="up-${k}" data-a="grab" data-v="${k}" ${g.together ? '' : `data-try="0 ${k} ${a}"`} style="--c:${Art.SKIN[a][0]}" ${off} aria-label="${T.take(thing(k, a))}, ${T.pile(pile)}" title="${T.pile(pile)}"><span class="num">${pile}</span>${mine ? tag(n) : ''}${Art.part(k, a)}${label(a)}</button>` : `<div class="card none" id="up-${k}"></div>`}${l?.part === k ? l.a ? card(k, l.a, `held ${l.from}`, '', 'held') : secret(k, `held ${l.from}`, 'held') : ''}</div>`;
   }).join('')}</div>`;
 }
 const gameId = g => g.gid || String(g.seed);
@@ -79,7 +83,7 @@ const fresh = (g, p, h, k) => g.last?.who === p.i && g.last.hand === h && g.last
 /* ---------- page ---------- */
 const stepper = (id, name, n, lo, hi) => `<div class="seg" role="group" aria-label="${name}"><span>${name}</span><button data-a="${id}" id="${id}-less" data-v="-1" aria-label="${T.fewer}" ${n <= lo ? 'disabled' : ''}>−</button><b id="${id}-n">${n}</b><button data-a="${id}" id="${id}-more" data-v="1" aria-label="${T.more}" ${n >= hi ? 'disabled' : ''}>+</button></div>`;
 const speech = () => `<button class="chip" id="lang" data-a="lang" lang="${lang() === 'vi' ? 'en' : 'vi'}" aria-label="${T.other}" title="${T.other}">${T.short}</button>`;
-const extras = () => `<button class="chip icon" id="sound" data-a="sound" aria-label="${T.sound}" aria-pressed="${S.sound}" title="${T.sound}"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="${S.sound ? 'M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13' : 'M16 9l6 6M22 9l-6 6'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>${speech()}<button class="chip" id="open-badges" data-a="badges" aria-label="${T.badges}: ${got()} / ${C.KINDS.length}" title="${T.badges}"><svg viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 14v4M8 20.5h8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${got()}/${C.KINDS.length}</button>`;
+const extras = () => `<button class="chip icon" id="sound" data-a="sound" ${silent() ? 'disabled' : ''} aria-label="${silent() ? T.oneSound : T.sound}" aria-pressed="${S.sound && !silent()}" title="${silent() ? T.oneSound : T.sound}"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path d="${S.sound && !silent() ? 'M16 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13' : 'M16 9l6 6M22 9l-6 6'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>${speech()}<button class="chip" id="open-badges" data-a="badges" aria-label="${T.badges}: ${got()} / ${C.KINDS.length}" title="${T.badges}"><svg viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3q0 6 5 6M17 5h4q0 6-5 6M12 14v4M8 20.5h8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>${got()}/${C.KINDS.length}</button>`;
 const got = () => C.KINDS.filter(a => S.won[a]).length;
 // Published on claude.ai the page may not connect to other browsers, so there the button is a link to the public site
 const caged = () => !!window.claude || /claude/.test(location.hostname);
@@ -88,13 +92,13 @@ function bar() {
   return `<h1>${T.title}</h1>${extras()}${caged() ? `<a class="chip" id="online" href="${SITE}#online" target="_blank" rel="noopener">${T.online}</a>` : `<button class="chip" id="online" data-a="online">${T.online}</button>`}<button class="chip" id="new" data-a="setup">${T.newGame}</button>`;
 }
 function render() {
-  const id = document.activeElement?.id, g = game(); speak(); $('#top').innerHTML = bar();
+  const id = document.activeElement?.id, g = game(); speak(); hush(); $('#top').innerHTML = bar();
   if (!g || net && net.view !== 'game') $('#main').innerHTML = roomPage(); else table(C.view(g, seat()));
   fit(); if (peek) look(); pop = false; shown = undefined; if (id) document.getElementById(id)?.focus({ preventScroll: true });
 }
 function table(g) {
   const p = g.players[seat()], mid = g.over ? ending(g) : piles(g), turn = `<div class="turn"><h2>${esc(headline(g))}</h2><p>${esc(did(g))}</p></div>`, place = g.phase === 'place' && g.turn === seat();
-  $('#main').innerHTML = `${net?.retrying ? `<p class="alert">${T.retry}…</p>` : ''}<div class="board r${g.players.length - 1} ${g.together ? 'many' : 'one'}">${rivals(g)}${turn}${mid}
+  $('#main').innerHTML = `${net?.retrying ? `<p class="alert">${T.retry}…</p>` : ''}<div class="board r${g.players.length - 1} ${g.together ? 'many' : 'one'} g${g.goal}">${rivals(g)}${turn}${mid}
 <section class="sets ${pop && !g.together ? 'pop' : ''}" aria-label="${g.together ? T.yourAnimals : T.yourAnimal}">${p.hands.map((x, h) => { // each animal is one big button while a card waits for a place
     const end = g.together && C.best(x).n === 4, can = place && !end, tag = g.together ? 'button' : 'div';
     return `<${tag} class="set ${end ? 'done' : ''} ${can ? 'can' : ''}" id="set-${h}" ${!g.together ? '' : `data-a="place" data-v="${h}" ${can ? `data-try="${h} ${g.held.part} ${g.held.a}" aria-label="${T.putOn(h + 1, status(x))}"` : 'disabled'}`}><span class="animal" id="mine-${h}">${Art.pic(x)}</span><span class="row">${four(g, p, h, true)}</span><div class="state"><b id="stat-${h}">${end ? T.finished : status(x)}</b>${g.together ? '' : `<p>${T.yourAnimal}</p>${slots(g, p)}`}</div></${tag}>`; }).join('')}</section></div>
@@ -125,9 +129,9 @@ const MS = { deck: 1150, up: 650 };
 function turn(play) {
   const seated = game().turn, hands = game().players[seated].hands, had = hands.map(x => C.best(x).n), waited = !!game().held; if (busy || !play(game())) return;
   if (net?.host) tellGame(); const g = C.view(game(), seat()); // only what this player may see, so nothing here can show a hidden card
-  if (g.held) { const l = g.held, loud = seated === seat() ? 1 : .5; Sound.fx('flip', 0, loud); if (l.a) Sound.animal(l.a, .15, loud); flow(); $('#held')?.classList.add('fresh'); return; } // the card is picked, but not placed yet
+  if (g.held) { const l = g.held, loud = seated === seat() || shared() ? 1 : .5; Sound.fx('flip', 0, loud); if (l.a) Sound.animal(l.a, .15, loud); flow(); $('#held')?.classList.add('fresh'); return; } // the card is picked, but not placed yet
   const { part: k, a, hand: h } = g.last, from = waited ? 'up' : g.last.from, old = C.top(g, k), slot = $(`#at-${seated}-${h}-${k}`), pile = $(`#up-${k}`), src = waited ? $('#held') : from === 'deck' ? $(`#dk-${k}`) : pile;
-  const mine = seated === seat(), veiled = g.hidden && !mine, loud = mine ? 1 : .5, built = g.last.built, better = mine && !g.over && !built && C.best(g.players[seated].hands[h]).n > had[h];
+  const mine = seated === seat(), veiled = g.hidden && !mine, loud = mine || shared() ? 1 : .5, built = g.last.built, better = mine && !g.over && !built && C.best(g.players[seated].hands[h]).n > had[h];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !slot || !src || !slot.animate, lasts = calm ? 0 : MS[from] / 1000;
   if (from === 'deck' && !calm) { if (a) { Sound.fx('flip', .08, loud); Sound.animal(a, .3, loud); } Sound.fx('slide', lasts * .62, loud); } else { Sound.fx('slide', 0, loud); if (!waited && a) Sound.animal(a, .1, loud); }
   Sound.fx('land', lasts, loud); if (better) Sound.fx('match', lasts + .1);
@@ -179,7 +183,7 @@ ${net.invited ? '' : `<button type="button" class="btn" id="create" data-a="crea
   return `<section class="room">${net.retrying ? `<p class="alert">${T.retry}…</p>` : ''}<p>${T.code}</p><div class="big">${net.code}</div>
 ${net.host ? `<p>${T.share}</p><button class="btn w" id="copy" data-a="copy">${net.copied ? T.copied : T.copy}</button>` : ''}
 <h2>${T.players}</h2><ul class="people">${all.map((n, i) => `<li>${esc(n)} <small>${[i === 0 && T.host, i === net.at && T.me].filter(Boolean).join(', ')}</small></li>`).join('')}${NAMES.slice(0, bots).map(n => `<li>${n} <small>${T.bot}</small></li>`).join('')}</ul>
-${net.host ? `${stepper('bots', T.bots, bots, 0, SEATS - all.length)}${choices()}<button class="btn" id="start" data-a="again" ${few ? 'disabled' : ''}>${T.start}</button>${few ? `<p>${T.needTwo}</p>` : ''}` : `<p>${net.playing ? T.waitNext : T.waitStart}</p>`}</section>`;
+${net.host ? `${stepper('bots', T.bots, bots, 0, SEATS - all.length)}${choices()}<label class="check"><input type="checkbox" id="shared" data-a="shared" ${S.shared ? 'checked' : ''}>${T.shared}<small>${T.sharedHint}</small></label><button class="btn" id="start" data-a="again" ${few ? 'disabled' : ''}>${T.start}</button>${few ? `<p>${T.needTwo}</p>` : ''}` : `<p>${net.playing ? T.waitNext : T.waitStart}</p>${net.shared ? `<p>${T.oneSound}</p>` : ''}`}</section>`;
 }
 const spare = () => Math.min(net.bots, SEATS - net.members.length); // bots only fill empty seats
 
@@ -214,7 +218,7 @@ function drop(l) { // a bot plays on for whoever leaves
 function changed() { tellRoom(); if (net.view === 'game') { tellGame(); if (!busy) flow(); } else render(); }
 function tellRoom() {
   net.people = net.members.map(x => x.name);
-  net.members.forEach((x, at) => x.link?.send({ t: 'room', people: net.people, at, bots: spare(), playing: net.view === 'game' }));
+  net.members.forEach((x, at) => x.link?.send({ t: 'room', people: net.people, at, bots: spare(), playing: net.view === 'game', shared: S.shared }));
 }
 function tellGame() { // the order of the face-down cards stays with the host, and so do cards that a player may not see
   const deck = Object.fromEntries(C.PARTS.map(k => [k, net.g.deck[k].length]));
@@ -237,7 +241,7 @@ function enter(code) {
       if (m.t === 'full') return quit('errFull', code); if (m.t === 'end') return quit('errEnd');
       if (m.t === 'room' && Array.isArray(m.people)) {
         net.sent = false;
-        Object.assign(net, { people: m.people.slice(0, SEATS).map(n => String(n).slice(0, 14)), at: +m.at, bots: Math.max(0, Math.min(SEATS, +m.bots || 0)), playing: !!m.playing });
+        Object.assign(net, { people: m.people.slice(0, SEATS).map(n => String(n).slice(0, 14)), at: +m.at, bots: Math.max(0, Math.min(SEATS, +m.bots || 0)), playing: !!m.playing, shared: !!m.shared }); hush();
         if (net.view === 'wait') history.replaceState(null, '', '#room-' + code);
         if (net.view !== 'game' || !net.playing) { clearTimeout(timer); land(); net.view = 'lobby'; net.queue = []; render(); }
       }
@@ -280,7 +284,7 @@ function next() {
 /* ---------- running the game ---------- */
 function flow() {
   clearTimeout(timer); land(); const g = game(), on = g && (!net || net.view === 'game'); if (on && g.over) finish(g); if (!net) save(); render(); if (!on) return;
-  if (net && !g.over && g.turn === seat() && g.last && g.last.who !== seat()) Sound.fx('turn', .05);
+  if (net && !shared() && !g.over && g.turn === seat() && g.last && g.last.who !== seat()) Sound.fx('turn', .05);
   $('#say').textContent = g.over ? $('.end h2').textContent : `${did(C.view(g, seat()))}. ${headline(g)}`;
   if (net && (net.host ? net.inbox : net.queue).length) return next();
   if (!g.over && C.me(g).bot && (!net || net.host)) timer = setTimeout(() => { if (C.me(g).bot) turn(C.bot); }, 650);
@@ -324,7 +328,8 @@ const act = {
   lang() { S.lang = lang() === 'vi' ? 'en' : 'vi'; save(); if (busy) { clearTimeout(timer); flow(); } else { render(); } },
   online() { clearTimeout(timer); land(); net = { view: 'setup', g: null, seat: 0 }; render(); scrollTo(0, 0); },
   create: openRoom, badges, setup, credits, shut() { $('#box').close(); },
-  sound() { S.sound = !S.sound; Sound.mute(!S.sound); save(); render(); Sound.fx('tap'); },
+  sound() { S.sound = !S.sound; save(); render(); Sound.fx('tap'); },
+  shared() { S.shared = !S.shared; save(); tellRoom(); render(); },
   bots(v) { net.bots = Math.max(0, Math.min(SEATS - net.members.length, spare() + +v)); tellRoom(); render(); },
   settings() { net.view = 'lobby'; tellRoom(); render(); },
   copy() { const url = location.href.split('#')[0] + '#room-' + net.code; navigator.clipboard?.writeText(url).then(() => { if (net) { net.copied = true; render(); setTimeout(() => { if (net?.copied) { net.copied = false; if (net.view === 'lobby') render(); } }, 2000); } }, () => {}); },
@@ -347,7 +352,7 @@ function boot() {
     S = { ...S, ...load(), ...(d?.S || {}) }; speak(); if (S.g?.v !== 7) S.g = C.create(Math.floor(Math.random() * 2 ** 31), [{ name: '' }, ...NAMES.slice(0, S.rivals).map(name => ({ name, bot: true }))], S.animals, S.goal, S.together, S.hidden);
     invited() ? render() : flow();
     addEventListener('hashchange', () => { if ((!net || net.view === 'setup') && invited()) { clearTimeout(timer); land(); render(); } });
-    if (!S.won || typeof S.won !== 'object') S.won = {}; Sound.mute(!S.sound);
+    if (!S.won || typeof S.won !== 'object') S.won = {}; hush();
     ['pointerdown', 'keydown', 'click'].forEach(k => document.addEventListener(k, Sound.wake, true));
     const el = $('#box'); el.addEventListener('close', () => { el.innerHTML = ''; }); el.addEventListener('click', e => { if (e.target === el) el.close(); });
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && !['draw', 'grab', 'place', 'sound'].includes(b.dataset.a)) Sound.fx('tap'); if (b && !b.disabled) act[b.dataset.a](b.dataset.v); });
