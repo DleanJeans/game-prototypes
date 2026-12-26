@@ -18,18 +18,19 @@ h1{font-size:24px;margin-right:auto}
 .rivals{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin:12px 0 18px}
 .rival{background:var(--deep);border-radius:16px;padding:8px 12px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:2px 10px;align-items:center;max-width:540px;width:100%;margin:0 auto;border:3px solid transparent}.rival.on{border-color:var(--sun)}
 .rival>.pic{width:96px;grid-row:1/3}.rival small{white-space:nowrap;font-size:14px;color:var(--soft);display:block}.rival small.hot{color:var(--sun)}
-.minis{display:flex;gap:7px;margin-bottom:3px}.mini{flex:0 1 54px;height:44px;border-radius:9px;background:var(--c);padding:3px}.mini .pic{width:100%;height:100%;background:var(--paper);border-radius:6px;padding:2px}.mini.new{box-shadow:0 0 0 3px #fff}.mini.ok{outline:3px solid var(--sun)}
+.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:6px 0 4px}.minis .card{height:98px;border-radius:10px;padding:4px}.minis .card .pic{padding:3px;border-radius:7px}.minis .card b{font-size:13px;line-height:17px;padding:1px 0;margin-top:3px;border-radius:5px}.minis .card.ok{outline-width:3px}.minis .card.new{box-shadow:0 0 0 3px #fff}
+.r3 .minis{grid-column:1/-1}.r3 .rival>.pic{grid-row:1;width:76px}.r3 .rival{grid-template-columns:76px minmax(0,1fr)}
 
 /* table: your animal on the left, one column per part on the right */
 .table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,620px);gap:0 28px;align-items:center}
 .you{text-align:center}.you .pic{width:100%;max-height:44vh}.you h2{font-size:30px}.you p{color:var(--soft)}
 .turn{margin-bottom:14px;grid-column:2}.turn h2{font-size:24px}.turn p{color:var(--soft);min-height:1.35em}
-.zone{grid-column:2;height:326px;margin-bottom:22px}
+.zone{grid-column:2;height:276px;margin-bottom:20px}
 .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .you{grid-column:1;grid-row:1/4}.hand{grid-column:2}
-.back{position:relative;width:100%;height:132px;border-radius:14px;background:var(--ink);border:3px solid #ffffff5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px}
+.back{position:relative;width:100%;height:104px;border-radius:14px;background:var(--ink);border:3px solid #ffffff5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:15px}
 .back .ico{width:66px}.num{position:absolute;top:-10px;right:-6px;min-width:32px;padding:2px 7px;border-radius:14px;background:#fff;color:var(--ink);font-size:14px;line-height:22px;z-index:1}
-.card{position:relative;display:flex;flex-direction:column;width:100%;height:172px;border-radius:14px;background:var(--c);padding:6px;color:var(--ink);text-align:center}
+.card{position:relative;display:flex;flex-direction:column;width:100%;height:150px;border-radius:14px;background:var(--c);padding:6px;color:var(--ink);text-align:center}
 .card .pic{flex:1;min-height:0;width:100%;background:var(--paper);border-radius:9px;padding:6px}.card b{background:var(--paper);border-radius:8px;margin-top:5px;padding:3px 0;font-size:15px;font-weight:800;white-space:nowrap}
 .card.new{box-shadow:0 0 0 5px #fff}.card.new .tag{background:#fff}.card.ok{outline:5px solid var(--sun)}
 .zone .card{margin-top:22px}
@@ -48,8 +49,9 @@ main{padding-bottom:36px!important}
 
 @media(max-width:860px){
 .rivals{grid-template-columns:1fr;gap:6px;margin:8px 0 6px}
-.rival{grid-template-columns:62px minmax(0,1fr) auto;padding:3px 10px;max-width:none}.rival>.pic{width:62px;grid-row:1}.rival .minis{margin:0;gap:5px}.mini{flex:none;width:42px;height:36px}
-.table{display:block}.you .pic{height:120px}.you h2{font-size:21px}.you p{display:none}.turn{text-align:center;margin:6px 0 14px}.turn h2{font-size:19px}.turn p{font-size:14px}
-.zone{height:258px;margin-bottom:20px}.back{height:96px}.back .ico{width:48px}.card{height:138px}.end{gap:12px}.end .pic{width:150px}.end h2{font-size:24px}}
-@media(max-width:480px){.rival{padding:0 8px;column-gap:6px;grid-template-columns:48px minmax(0,1fr) auto}.rival>.pic{width:48px}.rival small{font-size:13px}.you .pic{height:104px}#top,#main{padding-inline:12px}h1{font-size:20px}.seg button{min-width:36px}.seg{gap:3px;font-size:14px}#top{justify-content:space-between;gap:6px}.seg b{min-width:22px}.row{gap:8px}.card{padding:4px}.card .pic{padding:3px}.card b,.back{font-size:13px}.tag,.num{font-size:13px}.minis{gap:3px!important}.rival .minis .mini{width:32px;height:32px}}
+.rival,.r3 .rival{grid-template-columns:110px minmax(0,1fr);padding:3px 10px;max-width:none;text-align:center;align-content:center}.rival>.pic,.r3 .rival>.pic{width:70px;grid-row:1;margin:0 auto}.rival>div:not(.minis){grid-row:2;line-height:1.2}.minis,.r3 .minis{grid-column:2;grid-row:1/3}.minis .card{height:78px}
+.table{display:block}.you .pic{height:100px}.you h2{font-size:21px}.you p{display:none}.turn{text-align:center;margin:6px 0 14px}.turn h2{font-size:19px}.turn p{font-size:14px}
+.zone{height:238px;margin-bottom:18px}.back{height:88px}.back .ico{width:48px}.card{height:128px}.end{gap:12px}.end .pic{width:150px}.end h2{font-size:24px}}
+@media(max-width:480px){.rival,.r3 .rival{padding:0 6px;column-gap:6px;grid-template-columns:76px minmax(0,1fr)}.rival>.pic,.r3 .rival>.pic{width:56px}.rival small{font-size:13px;white-space:normal}.minis{gap:5px}.minis .card{height:76px;padding:3px}.minis .card b{font-size:11px;line-height:14px}.you .pic{height:104px}#top,#main{padding-inline:12px}h1{font-size:20px}.seg button{min-width:36px}.seg{gap:3px;font-size:14px}#top{justify-content:space-between;gap:6px}.seg b{min-width:22px}.row{gap:8px}.card{padding:4px}.card .pic{padding:3px}.card b,.back{font-size:13px}.tag,.num{font-size:13px}}
+@media(max-width:380px){h1{font-size:17px}.minis{gap:4px}.minis .card{padding:2px}.minis .card b{letter-spacing:-.03em}.seg{gap:2px}.seg button{min-width:33px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

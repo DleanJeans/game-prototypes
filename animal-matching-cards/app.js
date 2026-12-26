@@ -21,9 +21,9 @@ const tag = n => n > 1 ? `<span class="tag">${n} of 4</span>` : '';
 
 function rivals(g) {
   const rs = g.players.filter(p => p.bot);
-  return `<section class="rivals" style="--n:${rs.length}" aria-label="Rivals">${rs.map(p => {
+  return `<section class="rivals r${rs.length}" style="--n:${rs.length}" aria-label="Rivals">${rs.map(p => {
     const b = C.best(p.parts);
-    return `<div class="rival ${p.i === g.turn && !g.over ? 'on' : ''}">${Art.pic(p.parts)}<div><b>${p.name}</b><small class="${b.n > 2 ? 'hot' : ''}">${status(p.parts)}</small></div><div class="minis">${SHOW.map(k => `<div class="mini ${matched(p.parts, k) ? 'ok' : ''} ${fresh(g, p, k) ? 'new' : ''}" id="at-${p.i}-${k}" style="--c:${Art.SKIN[p.parts[k]][0]}" role="img" aria-label="${thing(k, p.parts[k])}" title="${AN[p.parts[k]]} ${low(PN[k])}">${Art.part(k, p.parts[k])}</div>`).join('')}</div></div>`;
+    return `<div class="rival ${p.i === g.turn && !g.over ? 'on' : ''}">${Art.pic(p.parts)}<div><b>${p.name}</b><small class="${b.n > 2 ? 'hot' : ''}">${status(p.parts)}</small></div><div class="minis">${SHOW.map(k => card(k, p.parts[k], `${matched(p.parts, k) ? 'ok' : ''} ${fresh(g, p, k) ? 'new' : ''}`, '', `at-${p.i}-${k}`)).join('')}</div></div>`;
   }).join('')}</section>`;
 }
 
