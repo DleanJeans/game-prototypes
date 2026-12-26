@@ -9,9 +9,11 @@ const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = r
 const RULES = { copies: 1 }; // copies of each card. With 1, a part is on one player or in its piles
 const PARTS = ['head', 'body', 'front', 'hind'];
 const PART_NAME = { head: 'Head', body: 'Body', front: 'Front limbs', hind: 'Hind limbs' };
-// Same ids as animal-racing-board, so its speeds and abilities can be added back when racing returns
-const ANIMALS = { cheetah: 'Cheetah', eagle: 'Eagle', croc: 'Crocodile', snake: 'Snake', kangaroo: 'Kangaroo', elephant: 'Elephant', frog: 'Frog', goat: 'Goat', shark: 'Shark', monkey: 'Monkey', turtle: 'Turtle', rabbit: 'Rabbit' };
+// Shared animals keep their ids from animal-racing-board, so its speeds and abilities can be added back when racing returns
+// All are vertebrates with four limbs, so every part has a match on every other animal
+const ANIMALS = { cheetah: 'Cheetah', eagle: 'Eagle', croc: 'Crocodile', hippo: 'Hippo', kangaroo: 'Kangaroo', elephant: 'Elephant', frog: 'Frog', goat: 'Goat', shark: 'Shark', monkey: 'Monkey', turtle: 'Turtle', rabbit: 'Rabbit', giraffe: 'Giraffe', penguin: 'Penguin', fox: 'Fox', zebra: 'Zebra' };
 const KINDS = Object.keys(ANIMALS);
+const MIN = 6; // fewest animals that still leaves draw piles for four players
 
 /* ---------- reading an animal ---------- */
 const count = (parts, a) => PARTS.filter(k => parts[k] === a).length;
@@ -21,12 +23,15 @@ function best(parts) { // the animal these parts are closest to
 const having = (p, k, a) => ({ ...p.parts, [k]: a }); // this player's parts with one swapped
 
 /* ---------- setting up ---------- */
-function create(seed, seats) {
-  const s = { v: 2, seed, r: seed | 0, round: 1, turn: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
-  PARTS.forEach(k => { s.deck[k] = shuffle(s, KINDS.flatMap(a => Array(RULES.copies).fill(a))); });
-  s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, parts: {} }));
-  // Everyone starts with four parts from four different animals
-  s.players.forEach(p => PARTS.forEach(k => { const d = s.deck[k]; let j = d.length - 1; while (Object.values(p.parts).includes(d[j])) j--; p.parts[k] = d.splice(j, 1)[0]; }));
+// n = how many animals are in the game, picked at random
+function create(seed, seats, n = KINDS.length) {
+  const s = { v: 3, seed, r: seed | 0, round: 1, turn: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
+  n = Math.max(MIN, Math.min(KINDS.length, n)); const picked = shuffle(s, [...KINDS]).slice(0, n); s.kinds = KINDS.filter(a => picked.includes(a));
+  // Everyone starts with four parts from four different animals. With few animals a deal can fail, so deal again until it works.
+  do {
+    PARTS.forEach(k => { s.deck[k] = shuffle(s, s.kinds.flatMap(a => Array(RULES.copies).fill(a))); });
+    s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, parts: Object.fromEntries(PARTS.map(k => [k, s.deck[k].pop()])) }));
+  } while (s.players.some(p => best(p.parts).n > 1));
   PARTS.forEach(k => s.up[k] = [s.deck[k].pop()]);
   s.turn = s.first = ri(s, s.players.length); // going first helps, so it is random
   return s;
@@ -53,7 +58,7 @@ function next(s) { s.turn = (s.turn + 1) % s.players.length; if (s.turn === s.fi
 
 /* ---------- a simple bot ---------- */
 function goal(s, p) { // most matching parts, then whichever missing parts are easiest to get
-  let g = null; KINDS.forEach(a => {
+  let g = null; s.kinds.forEach(a => {
     let v = 0; PARTS.forEach(k => { v += p.parts[k] === a ? 10 : top(s, k) === a ? 3 : -s.players.filter(q => q !== p && q.parts[k] === a).length * 7 / RULES.copies; });
     if (!g || v > g.v) g = { a, v };
   }); return g.a;
@@ -66,5 +71,5 @@ function bot(s) { // takes one whole turn
   return draw(s, from[ri(s, from.length)]);
 }
 
-globalThis.Core = { RULES, PARTS, PART_NAME, ANIMALS, KINDS, count, best, having, create, me, top, draw, grab, bot };
+globalThis.Core = { RULES, PARTS, PART_NAME, ANIMALS, KINDS, MIN, count, best, having, create, me, top, draw, grab, bot };
 })();

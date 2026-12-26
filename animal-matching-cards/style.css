@@ -12,7 +12,7 @@ button:disabled{cursor:default}
 h1{font-size:24px;margin-right:auto}
 .seg{display:flex;align-items:center;gap:4px;font-size:15px}.seg button,.chip{min-height:44px;min-width:44px;border-radius:12px;font-weight:800}.seg button{background:var(--deep)}.seg .on{background:#fff;color:var(--ink)}
 .chip{background:var(--deep);padding:0 14px;font-size:15px}
-.seg span{margin-right:4px}
+.seg span{margin-right:4px}.seg b{min-width:26px;text-align:center;font-size:18px}.seg button:disabled{opacity:.35}
 
 /* rivals */
 .rivals{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin:12px 0 18px}
@@ -36,10 +36,14 @@ h1{font-size:24px;margin-right:auto}
 .live .back,.live .card{transition:transform .12s;box-shadow:0 0 0 4px #fff}.live .card.pair{box-shadow:0 0 0 5px var(--sun)}.live button:hover{transform:translateY(-5px)}
 .tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--sun);color:var(--ink);border-radius:12px;padding:1px 9px;font-size:14px;font-weight:800;white-space:nowrap}
 .btn{width:100%;min-height:54px;border-radius:14px;font-size:22px;background:var(--red);color:#fff;box-shadow:0 5px 0 var(--dred)}.btn.w{background:#fff;color:var(--ink);box-shadow:0 5px 0 #a9a3b8}.btn:active{transform:translateY(3px)}
-.flip{animation:flip .3s ease-out}@keyframes flip{from{transform:scale(.05,.85)}60%{transform:scale(1.05)}}
 .pop .pic{animation:pop .4s ease-out}@keyframes pop{40%{transform:scale(1.07)}}
 .end{display:grid;place-content:center;justify-items:center;gap:18px;text-align:center}.end h2{font-size:34px;text-wrap:balance}.end .btn{width:220px}.end .pic{width:230px}
-.rules{margin:22px 0 24px;color:var(--soft);font-size:15px;text-align:center;text-wrap:balance}
+.rules{margin:20px 0 -8px;color:var(--soft);font-size:15px;text-align:center;text-wrap:balance}
+main{padding-bottom:36px!important}
+/* cards flying between the piles and the players */
+#fly{position:fixed;inset:0;z-index:5;pointer-events:none}.ghost{position:absolute;left:0;top:0;perspective:900px;filter:drop-shadow(0 8px 12px #0007);will-change:transform}
+.turnover{position:relative;height:100%;transform-style:preserve-3d}.ghost .card,.ghost .back{position:absolute;inset:0;height:100%;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.ghost .back{color:#fff;transform:rotateY(180deg)}
+.whole{aspect-ratio:390/274}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 @media(max-width:860px){
@@ -47,5 +51,5 @@ h1{font-size:24px;margin-right:auto}
 .rival{grid-template-columns:62px minmax(0,1fr) auto;padding:3px 10px;max-width:none}.rival>.pic{width:62px;grid-row:1}.rival .minis{margin:0;gap:5px}.mini{flex:none;width:42px;height:36px}
 .table{display:block}.you .pic{height:120px}.you h2{font-size:21px}.you p{display:none}.turn{text-align:center;margin:6px 0 14px}.turn h2{font-size:19px}.turn p{font-size:14px}
 .zone{height:258px;margin-bottom:20px}.back{height:96px}.back .ico{width:48px}.card{height:138px}.end{gap:12px}.end .pic{width:150px}.end h2{font-size:24px}}
-@media(max-width:480px){.rival{padding:0 8px;column-gap:6px;grid-template-columns:48px minmax(0,1fr) auto}.rival>.pic{width:48px}.rival small{font-size:13px}.you .pic{height:104px}#top,#main{padding-inline:12px}h1{font-size:20px;width:100%}.seg{margin-right:auto}.row{gap:8px}.card{padding:4px}.card .pic{padding:3px}.card b,.back{font-size:13px}.tag,.num{font-size:13px}.minis{gap:3px!important}.rival .minis .mini{width:32px;height:32px}}
+@media(max-width:480px){.rival{padding:0 8px;column-gap:6px;grid-template-columns:48px minmax(0,1fr) auto}.rival>.pic{width:48px}.rival small{font-size:13px}.you .pic{height:104px}#top,#main{padding-inline:12px}h1{font-size:20px}.seg button{min-width:36px}.seg{gap:3px;font-size:14px}#top{justify-content:space-between;gap:6px}.seg b{min-width:22px}.row{gap:8px}.card{padding:4px}.card .pic{padding:3px}.card b,.back{font-size:13px}.tag,.num{font-size:13px}.minis{gap:3px!important}.rival .minis .mini{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
