@@ -84,7 +84,7 @@ const FRONT = {
   elephant: c => P('M-20,-8 L20,-8 L20,62 Q22,72 10,72 L-14,72 Q-22,72 -20,62Z', c.b) + E(16, 69, 4, 4, c.l) + E(6, 69, 4, 4, c.l) + E(-5, 69, 4, 4, c.l) + L('M-10,34 h16 M-8,44 h16', c.m, 3.5),
   frog: c => L('M0,0 L14,30 L6,60', c.b, 14) + P('M-10,72 L2,54 L14,60 L34,72Z', c.l) + [[-10, 69], [6, 69], [20, 69], [34, 69]].map(p => E(...p, 5, 4, c.b)).join('') + L('M6,58 L-8,68 M6,58 L8,68 M6,58 L30,68', c.b, 4),
   goat: c => P('M-14,-6 L16,-6 L13,24 l-6,8 l-5,-6 l-6,7 l-6,-8Z', c.b) + L('M2,24 L2,58', c.b, 11) + P('M-7,58 L12,58 L15,72 L-8,72Z', c.d) + L('M5,64 V72', c.l, 2),
-  shark: c => P('M-16,-8 L18,-8 Q22,26 40,58 Q46,72 32,72 Q2,66 -14,30 Q-20,10 -16,-8Z', c.b) + L('M10,34 Q18,50 30,62 M-2,30 Q6,46 18,58', c.m, 3.5),
+  shark: c => P('M-16,-8 L18,-8 Q22,14 14,34 Q-2,66 -34,72 Q-48,72 -40,58 Q-20,28 -16,-8Z', c.b) + L('M-10,34 Q-18,50 -30,62 M2,30 Q-6,46 -18,58', c.m, 3.5),
   monkey: c => L('M0,0 L20,28 L8,58', c.b, 14) + E(8, 65, 11, 7.5, c.l) + L('M2,64 v7 M9,64 v8 M16,64 v6', c.d, 2.2),
   turtle: c => P('M-14,-10 L16,-10 Q22,18 44,50 Q56,70 40,72 Q8,72 -8,40 Q-18,14 -14,-10Z', c.b) + [[4, 10, 5], [12, 26, 5.5], [22, 42, 5], [34, 58, 4.5], [2, 26, 3.5], [14, 46, 4]].map(([x, y, r]) => E(x, y, r, r * .85, c.m)).join(''),
   rabbit: c => L('M0,0 L10,32', c.b, 20) + L('M10,32 L8,64', c.b, 13) + P('M0,72 Q0,58 12,58 Q26,60 26,72Z', c.l) + toes(12, 71, c.d, 2),
@@ -123,6 +123,7 @@ function animal(parts, scale = 1) {
   const limb = (set, p, x, y, joint) => at(x, y, joint ? `<g mask="url(#joint-${joint})">${set(p)}</g>` : set(p));
   // A turtle's legs fade in below its shell
   const joint = parts.body === 'turtle' ? 'shell' : 'leg';
+  // The shark's hind limbs are a tail, so they stay behind the body
   const F = FRONT[parts.front], H = HIND[parts.hind], y = fy + (up ? 0 : drop), wing = parts.front === 'eagle';
   // Far legs start further in than the near ones, so the body always covers where they join it
   const farX = wing ? 16 : up ? 8 : -17;
@@ -130,7 +131,7 @@ function animal(parts, scale = 1) {
   // Each near leg is drawn twice: whole behind the body, then over it with its top fading out. So the belly and the markings
   // show through the joint, and any part of the leg outside the body stays solid.
   const torso = limb(F, f, fx + farX, y) + (wing ? '' : limb(F, c, fx, y)) + top(NECK) + BODY[parts.body](c) + (wing ? '' : limb(F, c, fx, y, parts.front === 'kangaroo' ? 'arm' : joint)) + top(HEAD) + (wing ? limb(F, c, fx - 6, y) : '');
-  return `<g transform="scale(${k}) translate(0 ${-g})">${limb(H, f, hx + 18, hy)}${limb(H, c, hx, hy)}<g transform="rotate(${up} ${hx} ${hy})">${torso}</g>${limb(H, c, hx, hy, joint)}</g>`;
+  return `<g transform="scale(${k}) translate(0 ${-g})">${limb(H, f, hx + 18, hy)}${limb(H, c, hx, hy)}<g transform="rotate(${up} ${hx} ${hy})">${torso}</g>${parts.hind === 'shark' ? '' : limb(H, c, hx, hy, joint)}</g>`;
 }
 // The fades. The page needs these once, see app.js.
 const fade = (id, grad) => `<mask id="joint-${id}" maskUnits="userSpaceOnUse" x="-150" y="-150" width="320" height="260"><rect x="-150" y="-150" width="320" height="260" fill="url(#fade-${id})"/></mask>${grad}`;
