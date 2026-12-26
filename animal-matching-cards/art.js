@@ -68,7 +68,7 @@ const BODY = {
   turtle: c => P('M-76,16 Q-98,18 -108,32 Q-86,36 -66,28Z', c.b) + P('M-82,16 L88,8 Q86,34 60,36 L-54,38 Q-80,34 -82,16Z', c.l) + P('M-88,18 Q-84,-54 0,-60 Q82,-58 92,12 Q92,22 80,22 L-78,26 Q-88,26 -88,18Z', c.d) + P('M-20,-46 L22,-46 L34,-18 L18,8 L-18,8 L-32,-18Z M-28,-44 L-42,-18 L-28,8 L-70,10 Q-70,-24 -28,-44Z M30,-45 L45,-18 L30,8 L76,6 Q72,-32 30,-45Z', mix(c.d, c.b, .5)) + L('M-80,17 L84,13', mix(c.d, c.b, .3), 6),
   rabbit: c => E(-62, -8, 17, 16, c.l) + P('M-60,10 Q-58,-34 -8,-38 Q44,-42 58,-12 Q60,24 20,34 Q-46,42 -60,10Z', c.b) + P('M58,-8 Q58,24 20,34 Q-6,38 -24,34 Q24,22 36,-14Z', c.l) + L('M-36,-10 q6,7 13,1 M-16,-22 q6,7 13,1 M-14,2 q6,7 13,1', c.m, 4),
   giraffe: c => L('M-66,-6 Q-92,10 -88,36', c.b, 7) + E(-88, 42, 7, 10, c.d) + P('M-74,6 Q-74,-22 -40,-26 Q10,-36 48,-56 Q80,-56 78,-18 Q74,30 44,34 Q0,26 -44,34 Q-74,34 -74,6Z', c.b) + ['-60,-14 l18,-6 l6,14 l-14,10 l-14,-6', '-34,-20 l20,-4 l6,14 l-14,8 l-16,-6', '-4,-28 l20,-6 l8,14 l-12,12 l-18,-6', '26,-40 l22,-10 l10,14 l-12,14 l-18,-6', '-62,10 l12,-2 l8,12 l-10,8 l-10,-6', '-34,6 l18,-2 l4,14 l-16,4 l-10,-6', '-4,2 l18,-4 l6,14 l-14,8 l-14,-6', '28,-12 l18,-2 l6,16 l-14,8 l-14,-8', '60,-20 l12,-4 l0,18 l-10,4'].map(d => P(`M${d}Z`, c.d)).join(''),
-  penguin: c => P('M-46,10 L-80,34 L-70,40 L-38,34Z', c.d) + P('M-58,14 Q-54,-34 0,-44 Q52,-46 60,-14 Q58,34 8,42 Q-46,44 -58,14Z', c.b) + P('M60,-18 Q60,34 8,42 Q-18,44 -32,38 Q22,26 30,-38 Q54,-38 60,-18Z', c.l) + L('M-40,2 Q-34,-20 -12,-28', c.m, 5),
+  penguin: c => P('M-46,8 L-69,24 L-61,32 L-38,32Z', c.d) + P('M-58,14 Q-54,-34 0,-44 Q52,-46 60,-14 Q58,34 8,42 Q-46,44 -58,14Z', c.b) + P('M60,-18 Q60,34 8,42 Q-18,44 -32,38 Q22,26 30,-38 Q54,-38 60,-18Z', c.l) + L('M-40,2 Q-34,-20 -12,-28', c.m, 5),
   zebra: c => L('M-70,-8 Q-96,6 -92,30', c.b, 8) + E(-92, 38, 7, 12, c.d) + P('M-78,2 Q-78,-36 -44,-36 Q0,-28 46,-40 Q78,-42 78,-6 Q74,32 42,32 Q0,24 -44,32 Q-78,32 -78,2Z', c.b) + ['M-66,-24 Q-54,-6 -70,14', 'M-50,-35 Q-34,-6 -50,28', 'M-30,-34 Q-16,-4 -28,20', 'M-10,-32 Q4,-2 -6,18', 'M12,-34 Q24,-2 14,18', 'M34,-38 Q46,-4 36,22', 'M56,-39 Q68,-6 58,24'].map(d => L(d, c.d, 7)).join(''),
   hippo: c => L('M-88,-6 Q-104,2 -100,16', c.b, 9) + P('M-94,8 Q-94,-42 -30,-46 Q50,-52 88,-22 Q98,16 72,38 Q0,52 -70,40 Q-94,32 -94,8Z', c.b) + P('M-74,36 Q0,24 82,26 Q78,36 72,38 Q0,52 -74,36Z', c.l) + L('M-66,-16 q8,8 14,2 M-30,-28 q8,8 14,2 M16,-26 q8,8 14,2 M-8,-2 q8,8 14,2 M-52,10 q8,8 14,2 M40,-2 q8,8 14,2', c.m, 4),
   fox: c => P('M-52,-2 Q-84,-2 -92,-28 Q-106,-66 -140,-58 Q-160,-34 -136,-2 Q-106,30 -56,16Z', c.b) + P('M-140,-58 Q-160,-34 -145,-13 L-134,-22 L-128,-12 L-122,-28 L-110,-26 L-116,-47 Q-126,-60 -140,-58Z', c.l) + P('M-66,4 Q-64,-30 -34,-30 Q10,-26 40,-36 Q68,-38 68,-8 Q64,28 36,28 Q0,18 -34,28 Q-66,28 -66,4Z', c.b) + P('M68,-10 Q64,28 36,28 Q8,20 -14,23 Q28,12 46,-18Z', c.l) + L('M-40,-12 q6,7 13,1 M-16,-16 q6,7 13,1 M10,-16 q6,7 13,1', c.m, 4),
@@ -108,7 +108,7 @@ const HIND = {
   turtle: c => P('M-22,-12 L20,-12 Q22,18 14,42 L22,62 Q24,72 12,72 L-16,72 Q-26,72 -22,58Z', c.b) + [[-8, 6, 5.5], [6, 14, 5], [-6, 24, 5], [6, 34, 4.5], [-8, 42, 4.5]].map(([x, y, r]) => E(x, y, r, r * .85, c.m)).join('') + E(16, 69, 4, 4, c.l) + E(6, 69, 4, 4, c.l) + E(-5, 69, 4, 4, c.l),
   rabbit: c => E(-2, 8, 29, 25, c.b, 30) + L('M4,24 L-24,46', c.b, 17) + L('M-24,46 L-16,64', c.b, 13) + P('M-26,72 Q-28,57 -10,58 L28,62 Q38,65 36,72Z', c.l) + L('M22,66 h8 M14,66 h4', c.d, 2.4) + L('M-14,0 Q0,-12 14,2', c.m, 4),
   giraffe: c => E(-2, 6, 21, 24, c.b) + L('M0,16 L-12,40 L-6,62', c.b, 16) + E(-6, 0, 7, 8, c.d) + E(8, 10, 5, 7, c.d) + E(-8, 22, 5, 5, c.d) + P('M-16,58 L4,58 L8,72 L-16,72Z', c.d),
-  penguin: c => P('M-22,-10 Q20,-18 20,16 Q18,48 0,54 Q-22,46 -22,-10Z', c.b) + P('M-14,50 L6,48 L36,66 L36,72 L-16,72 Q-20,60 -14,50Z', '#f5a021') + L('M8,60 L16,71 M0,60 L2,71', '#b8660b', 3),
+  penguin: c => P('M-20,-8 Q18,-14 18,8 Q16,24 2,28 Q-18,26 -20,-8Z', c.b) + P('M-14,20 L6,18 L36,36 L36,42 L-16,42 Q-20,30 -14,20Z', '#f5a021') + L('M8,30 L16,41 M0,30 L2,41', '#b8660b', 3),
   zebra: c => E(-2, 6, 24, 26, c.b) + L('M2,16 L-14,42 L-8,62', c.b, 17) + L('M-20,-4 Q-4,2 14,-8 M-22,12 Q-4,16 18,6 M-14,28 L6,26 M-20,42 L-4,44', c.d, 5.5) + P('M-18,56 L2,56 L6,72 L-18,72Z', c.d),
   hippo: c => E(-2, 6, 28, 27, c.b) + P('M-24,8 L20,8 L16,60 Q19,72 7,72 L-15,72 Q-25,72 -21,60Z', c.b) + E(12, 69, 4.5, 4, c.l) + E(2, 69, 4.5, 4, c.l) + E(-9, 69, 4.5, 4, c.l) + L('M-12,48 h14 M-14,0 q8,10 18,4', c.m, 3.5),
   fox: c => E(-2, 6, 22, 23, c.b, 15) + L('M2,16 L-15,40', c.b, 15) + L('M-15,40 L-8,62', c.d, 13) + P('M-18,72 Q-16,59 -5,59 Q10,60 10,72Z', c.d) + toes(-5, 71, c.m, 2),
@@ -118,17 +118,17 @@ const LIMB = { front: FRONT, hind: HIND };
 const BELLY = { front: 'eagle croc hippo kangaroo elephant frog shark monkey turtle rabbit penguin fox', hind: 'croc hippo elephant frog shark turtle rabbit penguin' };
 const MISS = { front: { elephant: 'kangaroo monkey' }, hind: { rabbit: 'cheetah eagle croc goat monkey giraffe fox zebra' } };
 // How far each limb reaches down from its joint
-const reach = a => a === 'croc' ? 50 : 72;
+const reach = (k, a) => a === 'croc' ? 50 : a === 'penguin' && k === 'hind' ? 42 : 72;
 const at = (x, y, g, more = '') => `<g transform="translate(${x} ${y})${more}">${g}</g>`;
 
 // A whole animal from four parts. Everything takes its colour and size from the body.
 function animal(parts, scale = 1) {
-  const c = pal(parts.body), f = { ...c, b: c.far, l: c.m, m: c.d }, [nx, ny, fx, fy, hx, hy] = J[parts.body], k = SKIN[parts.body][3] * scale, g = reach(parts.hind) + hy;
+  const c = pal(parts.body), f = { ...c, b: c.far, l: c.m, m: c.d }, [nx, ny, fx, fy, hx, hy] = J[parts.body], k = SKIN[parts.body][3] * scale, g = reach('hind', parts.hind) + hy;
   // Wings, flippers and boxing arms do not touch the ground, so that animal rears up on its hind limbs.
   // A penguin body then stands straight, with its arms hanging down and its head level.
   const lean = parts.front === 'eagle' ? -13 : parts.front === 'kangaroo' ? -17 : parts.front === 'penguin' ? -18 : 0, tall = lean && parts.body === 'penguin', up = tall ? -52 : lean, hang = tall ? (parts.front === 'penguin' ? 46 : 34) : 0, drop = hy - fy;
   // With one short pair of limbs the body tilts until all the feet are on the ground
-  const tilt = lean ? 0 : Math.asin((reach(parts.hind) - reach(parts.front)) / (fx - hx)) * 180 / Math.PI, turn = up || tilt;
+  const tilt = lean ? 0 : Math.asin((reach('hind', parts.hind) - reach('front', parts.front)) / (fx - hx)) * 180 / Math.PI, turn = up || tilt;
   const limb = (set, p, x, y, joint) => at(x, y, joint ? `<g mask="url(#joint-${joint})">${set(p)}</g>` : set(p), set === FRONT[parts.front] && (hang || tilt) ? ` rotate(${hang || -tilt})` : '');
   // Only limbs that lie over a light belly fade into it. A turtle's always do, just below its shell
   const joint = k => tall && (k === 'hind' || parts.front === 'penguin') ? '' : parts.body === 'turtle' ? 'shell' : !BELLY[k].includes(parts.body) || MISS[k][parts.body]?.includes(parts[k]) ? '' : parts[k] === 'kangaroo' && k === 'front' ? 'arm' : 'leg';
@@ -139,7 +139,7 @@ function animal(parts, scale = 1) {
   // Each near leg is drawn twice: whole behind the body, then over it with its top fading out. So the belly and the markings
   // show through the joint, and any part of the leg outside the body stays solid.
   const fs = tall ? fx - 9 : fx, ys = tall ? y - 11 : y; // shoulders sit further back on a standing penguin
-  const torso = limb(F, f, fx + farX, y) + (wing ? '' : limb(F, c, fs, ys)) + top(NECK) + BODY[parts.body](c) + (wing ? '' : limb(F, c, fs, ys, joint('front'))) + top(HEAD) + (wing ? limb(F, c, fx - 6, y) : '');
+  const torso = limb(F, f, fx + farX, y - farX * Math.tan(tilt * Math.PI / 180)) + (wing ? '' : limb(F, c, fs, ys)) + top(NECK) + BODY[parts.body](c) + (wing ? '' : limb(F, c, fs, ys, joint('front'))) + top(HEAD) + (wing ? limb(F, c, fx - 6, y) : '');
   return `<g transform="scale(${k}) translate(0 ${-g})">${tail ? '' : limb(H, f, hx + 18, hy)}${limb(H, c, hx, hy)}<g transform="rotate(${turn} ${hx} ${hy})">${torso}</g>${tail ? '' : limb(H, c, hx, hy, joint('hind'))}</g>`;
 }
 // The fades. The page needs these once, see app.js.
