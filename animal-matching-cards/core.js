@@ -21,14 +21,14 @@ function best(parts) { // the animal these parts are closest to
 const having = (p, k, a) => ({ ...p.parts, [k]: a }); // this player's parts with one swapped
 
 /* ---------- setting up ---------- */
-// n = how many animals are in the game, picked at random
-function create(seed, seats, n = KINDS.length) {
-  const s = { v: 3, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
+// n = how many animals are in the game, picked at random. goal = how many animals a player must build to win
+function create(seed, seats, n = KINDS.length, goal = 1) {
+  const s = { v: 4, goal, seed, r: seed | 0, round: 1, turn: 0, moves: 0, phase: 'draw', deck: {}, up: {}, last: null, over: null };
   n = Math.max(MIN, Math.min(KINDS.length, n)); const picked = shuffle(s, [...KINDS]).slice(0, n); s.kinds = KINDS.filter(a => picked.includes(a));
   // Everyone starts with four parts from four different animals. With few animals a deal can fail, so deal again until it works.
   do {
     PARTS.forEach(k => { s.deck[k] = shuffle(s, s.kinds.flatMap(a => Array(RULES.copies).fill(a))); });
-    s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, parts: Object.fromEntries(PARTS.map(k => [k, s.deck[k].pop()])) }));
+    s.players = seats.map(({ name, bot }, i) => ({ i, name, bot: !!bot, done: [], parts: Object.fromEntries(PARTS.map(k => [k, s.deck[k].pop()])) }));
   } while (s.players.some(p => best(p.parts).n > 1));
   PARTS.forEach(k => s.up[k] = [s.deck[k].pop()]);
   s.turn = s.first = ri(s, s.players.length); // going first helps, so it is random
@@ -49,8 +49,22 @@ function grab(s, k) { // the top face-up card
 }
 function swap(s, k, a, from) {
   const p = me(s); s.up[k].push(p.parts[k]); p.parts[k] = a; s.last = { who: s.turn, part: k, a, from }; s.moves = (s.moves || 0) + 1;
-  if (best(p.parts).n === 4) { s.over = { who: s.turn, a }; s.phase = 'over'; return true; }
+  if (best(p.parts).n === 4) {
+    p.done.push(a); if (p.done.length >= s.goal) { s.over = { who: s.turn, a }; s.phase = 'over'; return true; }
+    s.last.built = a; restart(s, p);
+  }
   return next(s);
+}
+// After building an animal: a new mixed-up hand from the draw piles, and the finished animal's cards are shuffled back in.
+function restart(s, p) {
+  const back = p.parts, find = () => { // the most mixed hand out of many tries
+    let hand = null; if (PARTS.every(k => s.deck[k].length)) for (let i = 0; i < 80 && !(hand && best(hand).n === 1); i++) { const h = Object.fromEntries(PARTS.map(k => [k, s.deck[k][ri(s, s.deck[k].length)]])); if (!hand || best(h).n < best(hand).n) hand = h; }
+    return hand;
+  };
+  let hand = find(), early = !hand || best(hand).n > 1;
+  // With few animals the draw piles are too small for that, so everything but the top face-up cards goes in first
+  if (early) { PARTS.forEach(k => { const t = s.up[k].pop(); s.deck[k].push(back[k], ...s.up[k]); s.up[k] = [t]; }); hand = find(); }
+  PARTS.forEach(k => { const d = s.deck[k]; d.splice(d.indexOf(hand[k]), 1); if (!early) d.push(back[k]); shuffle(s, d); }); p.parts = hand;
 }
 function next(s) { s.turn = (s.turn + 1) % s.players.length; if (s.turn === s.first) s.round++; s.phase = 'draw'; return true; }
 
