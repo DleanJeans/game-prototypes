@@ -3,7 +3,7 @@ const App = (() => {
 const C = Core, KEY = 'animal-matching-cards-1', SITE = 'https://dleanjeans.github.io/game-prototypes/animal-matching-cards/';
 // Left to right as on the drawn animal, which faces right
 const SHOW = [...C.PARTS].reverse(), NAMES = ['Moss', 'Biscuit', 'Dynamo'], SEATS = 4;
-let S = { rivals: 2, animals: C.KINDS.length, goal: 1, together: false, g: null, lang: null, name: '', sound: true, won: {} }, timer = null, pop = false, shown, busy = false;
+let S = { rivals: 2, animals: C.KINDS.length, goal: 1, together: false, hidden: false, g: null, lang: null, name: '', sound: true, won: {} }, timer = null, pop = false, shown, busy = false;
 let prize = null; // what the last finished game earned
 let net = null; // the online room this page is in, or null when playing against bots
 const $ = q => document.querySelector(q);
@@ -19,34 +19,36 @@ function speak() { T = TEXT[lang()]; document.documentElement.lang = lang(); doc
 const low = t => t.toLowerCase(), AN = a => T.animals[a], PN = k => T.parts[k];
 const thing = (k, a) => T.thing(low(PN(k)), low(AN(a)));
 const status = parts => { const b = C.best(parts); return b.n > 1 ? T.of4(b.n, low(AN(b.a))) : T.noMatch; };
-const matched = (parts, k) => C.count(parts, parts[k]) > 1;
+const matched = (parts, k) => parts[k] && C.count(parts, parts[k]) > 1;
 const who = p => p.i === seat() ? T.you : p.name + (p.left ? ` (${T.bot})` : '');
 
 /* ---------- cards ---------- */
 const label = a => `<b class="${AN(a).length > 9 ? 'long' : ''}">${AN(a)}</b>`;
 const card = (k, a, cls = '', more = '', id = '') => `<div class="card ${cls}" ${id && `id="${id}"`} style="--c:${Art.SKIN[a][0]}">${more}${Art.part(k, a)}${label(a)}</div>`;
 const back = k => `${Art.icon(k).replace(/#e0304e/g, '#ffd34d').replace(/#2b234033/g, '#ffffff55')}${PN(k)}`;
+// A card in a player's hand that this player may not see
+const secret = (k, cls = '', id = '') => `<div class="back ${cls}" ${id && `id="${id}"`}>${back(k)}</div>`;
 const tag = n => n > 1 ? `<span class="tag">${T.of4(n)}</span>` : '';
 
 // Animals already built, when a game needs more than one
 const whole = a => Art.pic({ head: a, body: a, front: a, hind: a });
 const slots = (g, p) => g.goal > 1 ? `<div class="slots" role="img" aria-label="${p.done.length} / ${g.goal}">${Array.from({ length: g.goal }, (_, i) => { const a = p.done[i]; return `<span class="${a ? 'full' : ''}">${a ? whole(a) : ''}</span>`; }).join('')}</div>` : '';
 // One set of four cards. Each player has one, or several when animals are built at the same time
-const four = (g, p, h, tags) => SHOW.map(k => { const x = p.hands[h], now = fresh(g, p, h, k); return card(k, x[k], `${matched(x, k) ? 'ok' : ''} ${now ? 'new' : ''} ${tags && g.held?.part === k && p.i === g.turn && C.best(x).n < 4 ? 'goes' : ''}`, now && tags ? `<span class="tag">${T.fresh}</span>` : '', `at-${p.i}-${h}-${k}`); }).join('');
+const four = (g, p, h, tags) => SHOW.map(k => { const x = p.hands[h], now = fresh(g, p, h, k); if (!x[k]) return secret(k, now ? 'new' : '', `at-${p.i}-${h}-${k}`); return card(k, x[k], `${matched(x, k) ? 'ok' : ''} ${now ? 'new' : ''} ${tags && g.held?.part === k && p.i === g.turn && C.best(x).n < 4 ? 'goes' : ''}`, now && tags ? `<span class="tag">${T.fresh}</span>` : '', `at-${p.i}-${h}-${k}`); }).join('');
 function rivals(g) {
   const n = g.players.length, rs = g.players.slice(1).map((_, i) => g.players[(seat() + 1 + i) % n]); // in the order they play after you
   return `<section class="rivals r${rs.length}" style="--n:${rs.length}" aria-label="${T.rivals}">${rs.map(p => {
     const on = p.i === g.turn && !g.over ? 'on' : '', b = C.best(p.hands[0]);
-    if (g.together) return `<div class="rival ${on}" data-peek="${p.i}"><b class="name">${esc(who(p))}</b>${p.hands.map((x, h) => `<div class="pack ${C.best(x).n === 4 ? 'done' : ''}"><div id="pic-${p.i}-${h}">${Art.pic(x)}</div><div class="minis">${four(g, p, h)}</div></div>`).join('')}</div>`;
-    return `<div class="rival ${on}" data-peek="${p.i}">${Art.pic(p.hands[0])}<div><b class="name">${esc(who(p))}</b><small class="${b.n > 2 ? 'hot' : ''}">${status(p.hands[0])}</small>${slots(g, p)}</div><div class="minis">${four(g, p, 0)}</div></div>`;
-  }).join('')}</section>${S.peeked ? '' : `<p class="hint">${T.holdHint}</p>`}`;
+    if (g.together) return `<div class="rival ${on}" data-peek="${p.i}"><b class="name">${esc(who(p))}</b>${p.hands.map((x, h) => `<div class="pack ${C.best(x).n === 4 ? 'done' : ''}"><div>${x.head ? Art.pic(x) : ''}</div><div class="minis">${four(g, p, h)}</div></div>`).join('')}</div>`;
+    return `<div class="rival ${on}" data-peek="${p.i}">${p.hands[0].head ? Art.pic(p.hands[0]) : `<span class="unknown">${Art.icon()}</span>`}<div><b class="name">${esc(who(p))}</b><small class="${b.n > 2 ? 'hot' : ''}">${p.hands[0].head ? status(p.hands[0]) : T.secret}</small>${slots(g, p)}</div><div class="minis">${four(g, p, 0)}</div></div>`;
+  }).join('')}</section>${S.peeked || g.hidden && !g.over ? '' : `<p class="hint">${T.holdHint}</p>`}`;
 }
 // On a phone rivals have mini cards. Holding a finger on a rival shows them at full size until it is lifted
 let peek = null, hold = null;
 function look() {
-  const g = game(), p = peek && g && (!net || net.view === 'game') && g.players[peek.i]; if (!p) return unlook();
+  const g = game(), p = peek && g && (!net || net.view === 'game') && C.view(g, seat()).players[peek.i]; if (!p || !p.hands.some(x => x.head)) return unlook();
   let el = $('#peek'); if (!el) { el = document.createElement('div'); el.id = 'peek'; document.body.append(el); }
-  el.innerHTML = `<div class="board"><h2>${esc(who(p))}</h2>${p.hands.map(x => `<div class="set ${g.together && C.best(x).n === 4 ? 'done' : ''}"><span class="animal">${Art.pic(x)}</span><span class="row">${SHOW.map(k => card(k, x[k], matched(x, k) ? 'ok' : '')).join('')}</span><div class="state"><b>${status(x)}</b></div></div>`).join('')}</div>`; fit();
+  el.innerHTML = `<div class="board"><h2>${esc(who(p))}</h2>${p.hands.map(x => `<div class="set ${g.together && C.best(x).n === 4 ? 'done' : ''}"><span class="animal">${x.head ? Art.pic(x) : ''}</span><span class="row">${SHOW.map(k => x[k] ? card(k, x[k], matched(x, k) ? 'ok' : '') : secret(k)).join('')}</span><div class="state"><b>${x.head ? status(x) : T.secret}</b></div></div>`).join('')}</div>`; fit();
 }
 function unlook() { clearTimeout(hold); peek = null; $('#peek')?.remove(); }
 
@@ -56,7 +58,7 @@ function piles(g) {
   return `<div class="zone row ${mine ? 'live' : ''} ${l ? 'holding' : ''}">${SHOW.map(k => {
     const a = C.top(g, k), n = a && Math.max(0, ...C.open(p).map(h => C.count(C.having(p.hands[h], k, a), a))), left = g.deck[k].length;
     return `<div class="pile"><button class="back" id="dk-${k}" data-a="draw" data-v="${k}" ${off} aria-label="${T.drawFrom(low(PN(k)), left)}" title="${T.left(left)}"><span class="num">${left}</span>${back(k)}</button>
-${a ? `<button class="card ${n > 1 ? 'pair' : ''}" id="up-${k}" data-a="grab" data-v="${k}" ${g.together ? '' : `data-try="0 ${k} ${a}"`} style="--c:${Art.SKIN[a][0]}" ${off} aria-label="${T.take(thing(k, a))}">${mine ? tag(n) : ''}${Art.part(k, a)}${label(a)}</button>` : `<div class="card none" id="up-${k}"></div>`}${l?.part === k ? card(k, l.a, `held ${l.from}`, '', 'held') : ''}</div>`;
+${a ? `<button class="card ${n > 1 ? 'pair' : ''}" id="up-${k}" data-a="grab" data-v="${k}" ${g.together ? '' : `data-try="0 ${k} ${a}"`} style="--c:${Art.SKIN[a][0]}" ${off} aria-label="${T.take(thing(k, a))}">${mine ? tag(n) : ''}${Art.part(k, a)}${label(a)}</button>` : `<div class="card none" id="up-${k}"></div>`}${l?.part === k ? l.a ? card(k, l.a, `held ${l.from}`, '', 'held') : secret(k, `held ${l.from}`, 'held') : ''}</div>`;
   }).join('')}</div>`;
 }
 const gameId = g => g.gid || String(g.seed);
@@ -65,7 +67,7 @@ function ending(g) {
   const next = net && !net.host ? `<p>${T.waitAgain}</p>` : `<button class="btn" id="again" data-a="again">${T.again}</button>${net ? `<button class="chip" id="settings" data-a="settings">${T.settings}</button>` : ''}`;
   return `<div class="zone end">${mine ? '' : whole(g.over.a)}<h2>${esc(g.goal > 1 ? T[mine ? 'iBuilt' : 'theyBuilt'](who(w), g.goal) : mine ? T.iMade(x) : T.theyMade(who(w), x))}</h2>${prize?.a.length && prize.id === gameId(g) ? `<p class="prize">${T.newBadge(prize.a.map(a => low(AN(a))).join(', '), got(), C.KINDS.length)}</p>` : ''}${next}</div>`;
 }
-const did = g => { const l = g.last; return l?.built ? T.built(who(g.players[l.who]), T.one(low(AN(l.built)))) : l ? T[l.from === 'up' ? 'took' : 'drew'](who(g.players[l.who]), thing(l.part, l.a)) : ''; };
+const did = g => { const l = g.last; return l?.built ? T.built(who(g.players[l.who]), T.one(low(AN(l.built)))) : l && !l.a ? T.drewOne(who(g.players[l.who]), low(PN(l.part))) : l ? T[l.from === 'up' ? 'took' : 'drew'](who(g.players[l.who]), thing(l.part, l.a)) : ''; };
 function headline(g) {
   if (g.over) return g.over.who === seat() ? T.win : T.over;
   if (g.held && g.turn === seat()) return T.which(thing(g.held.part, g.held.a));
@@ -87,7 +89,7 @@ function bar() {
 }
 function render() {
   const id = document.activeElement?.id, g = game(); speak(); $('#top').innerHTML = bar();
-  if (!g || net && net.view !== 'game') $('#main').innerHTML = roomPage(); else table(g);
+  if (!g || net && net.view !== 'game') $('#main').innerHTML = roomPage(); else table(C.view(g, seat()));
   fit(); if (peek) look(); pop = false; shown = undefined; if (id) document.getElementById(id)?.focus({ preventScroll: true });
 }
 function table(g) {
@@ -96,7 +98,7 @@ function table(g) {
 <section class="sets ${pop && !g.together ? 'pop' : ''}" aria-label="${g.together ? T.yourAnimals : T.yourAnimal}">${p.hands.map((x, h) => { // each animal is one big button while a card waits for a place
     const end = g.together && C.best(x).n === 4, can = place && !end, tag = g.together ? 'button' : 'div';
     return `<${tag} class="set ${end ? 'done' : ''} ${can ? 'can' : ''}" id="set-${h}" ${!g.together ? '' : `data-a="place" data-v="${h}" ${can ? `data-try="${h} ${g.held.part} ${g.held.a}" aria-label="${T.putOn(h + 1, status(x))}"` : 'disabled'}`}><span class="animal" id="mine-${h}">${Art.pic(x)}</span><span class="row">${four(g, p, h, true)}</span><div class="state"><b id="stat-${h}">${end ? T.finished : status(x)}</b>${g.together ? '' : `<p>${T.yourAnimal}</p>${slots(g, p)}`}</div></${tag}>`; }).join('')}</section></div>
-<p class="rules">${T.rules} ${g.together ? T.togetherRule(g.goal) : g.goal > 1 ? T.goalRule(g.goal) : T.matchRule}</p>
+<p class="rules">${T.rules} ${g.together ? T.togetherRule(g.goal) : g.goal > 1 ? T.goalRule(g.goal) : T.matchRule}${g.hidden ? ` ${T.hiddenRule}` : ''}</p>
 <p class="rules"><b>${T.list(g.kinds.length)}</b> ${g.kinds.map(a => g.goal > 1 && g.players.some(q => q.done.includes(a)) ? `<s>${low(AN(a))}</s>` : low(AN(a))).join(', ')}.</p>
 <p class="rules"><button class="link" id="credits" data-a="credits">${T.credits}</button></p>`;
 }
@@ -122,12 +124,12 @@ function preview(t) {
 const MS = { deck: 1150, up: 650 };
 function turn(play) {
   const seated = game().turn, hands = game().players[seated].hands, had = hands.map(x => C.best(x).n), waited = !!game().held; if (busy || !play(game())) return;
-  const g = game(); if (net?.host) tellGame();
-  if (g.held) { const l = g.held, loud = seated === seat() ? 1 : .5; Sound.fx('flip', 0, loud); Sound.animal(l.a, .15, loud); flow(); $('#held')?.classList.add('fresh'); return; } // the card is picked, but not placed yet
+  if (net?.host) tellGame(); const g = C.view(game(), seat()); // only what this player may see, so nothing here can show a hidden card
+  if (g.held) { const l = g.held, loud = seated === seat() ? 1 : .5; Sound.fx('flip', 0, loud); if (l.a) Sound.animal(l.a, .15, loud); flow(); $('#held')?.classList.add('fresh'); return; } // the card is picked, but not placed yet
   const { part: k, a, hand: h } = g.last, from = waited ? 'up' : g.last.from, old = C.top(g, k), slot = $(`#at-${seated}-${h}-${k}`), pile = $(`#up-${k}`), src = waited ? $('#held') : from === 'deck' ? $(`#dk-${k}`) : pile;
-  const mine = seated === seat(), loud = mine ? 1 : .5, built = g.last.built, better = mine && !g.over && !built && C.best(g.players[seated].hands[h]).n > had[h];
+  const mine = seated === seat(), veiled = g.hidden && !mine, loud = mine ? 1 : .5, built = g.last.built, better = mine && !g.over && !built && C.best(g.players[seated].hands[h]).n > had[h];
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !slot || !src || !slot.animate, lasts = calm ? 0 : MS[from] / 1000;
-  if (from === 'deck' && !calm) { Sound.fx('flip', .08, loud); Sound.animal(a, .3, loud); Sound.fx('slide', lasts * .62, loud); } else { Sound.fx('slide', 0, loud); if (!waited) Sound.animal(a, .1, loud); }
+  if (from === 'deck' && !calm) { if (a) { Sound.fx('flip', .08, loud); Sound.animal(a, .3, loud); } Sound.fx('slide', lasts * .62, loud); } else { Sound.fx('slide', 0, loud); if (!waited && a) Sound.animal(a, .1, loud); }
   Sound.fx('land', lasts, loud); if (better) Sound.fx('match', lasts + .1);
   if (!net) save(); pop = true;
   if (calm) return built ? cheer(seated, built) : flow();
@@ -135,7 +137,7 @@ function turn(play) {
   // All cards are the same size, so a flying card never grows or shrinks
   const spot = el => { const q = el.getBoundingClientRect(); return { x: q.left + q.width / 2 - home.width / 2, y: q.top + q.height / 2 - home.height / 2 }; };
   const to = ({ x, y }) => `translate(${x}px,${y}px)`;
-  const ghost = (kind, z) => { const d = document.createElement('div'); d.className = 'ghost board'; d.style.cssText = `--cw:${home.width}px;--ch:${home.height}px;width:${home.width}px;height:${home.height}px;z-index:${z}`; d.innerHTML = `<div class="turnover">${card(k, kind)}<div class="back">${back(k)}</div></div>`; box.append(d); return d; };
+  const ghost = (kind, z) => { const d = document.createElement('div'); d.className = 'ghost board'; d.style.cssText = `--cw:${home.width}px;--ch:${home.height}px;width:${home.width}px;height:${home.height}px;z-index:${z}`; d.innerHTML = `<div class="turnover">${kind ? card(k, kind) : ''}<div class="back">${back(k)}</div></div>`; box.append(d); return d; };
   const A = spot(src), B = spot(slot), P = spot(pile), fly = ghost(a, 2), out = ghost(old, 1);
   // What is left behind: an empty place in the hand, and the next face-up card if the top one was taken
   slot.style.visibility = 'hidden'; if (waited) src.style.visibility = 'hidden'; document.querySelectorAll('.live').forEach(e => e.classList.remove('live')); document.querySelectorAll('.zone .tag').forEach(e => e.remove());
@@ -144,10 +146,13 @@ function turn(play) {
   if (from === 'deck') { // lift, turn over, hold long enough to read, then go
     const up = { x: A.x, y: A.y - home.height * .12 };
     fly.animate([{ transform: to(A), easing: 'ease-out' }, { transform: to(up), offset: .3 }, { transform: to(up), offset: .58, easing: ease }, { transform: to(B) }], opt);
-    fly.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0)', offset: .32 }, { transform: 'rotateY(0)' }], opt);
+    if (a) fly.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(0)', offset: .32 }, { transform: 'rotateY(0)' }], opt);
   } else fly.animate([{ transform: to(A), easing: ease }, { transform: to(B) }], opt);
   const start = from === 'deck' ? .5 : .12, mini = slot.getBoundingClientRect().width < home.width * .95;
   out.animate([{ transform: to(B) }, { transform: to(B), offset: start, easing: ease }, { transform: to(P) }], opt);
+  // A hidden hand: the new card arrives or turns face down, and the old one turns face up on its way to the pile
+  if (!a) fly.firstChild.style.transform = 'rotateY(180deg)'; else if (veiled && !built && !g.over) fly.firstChild.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(0)', offset: .6 }, { transform: 'rotateY(180deg)' }], opt);
+  if (veiled) out.firstChild.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: start }, { transform: 'rotateY(0)' }], opt);
   // Cards never change size, so on a phone they fade into a rival's mini card, and the old one fades out of it
   if (mini) { fly.animate([{ opacity: 1 }, { opacity: 1, offset: .75 }, { opacity: 0 }], opt); out.animate([{ opacity: 0 }, { opacity: 0, offset: start }, { opacity: 1, offset: Math.min(1, start + .25) }, { opacity: 1 }], opt); }
   timer = setTimeout(() => { if (built) cheer(seated, built); else { land(); flow(); } }, ms + 30);
@@ -211,10 +216,13 @@ function tellRoom() {
   net.people = net.members.map(x => x.name);
   net.members.forEach((x, at) => x.link?.send({ t: 'room', people: net.people, at, bots: spare(), playing: net.view === 'game' }));
 }
-function tellGame() { // the order of the face-down cards stays with the host
-  const { gid, moves, kinds, turn, last, over, phase, up, goal, together, held } = net.g, deck = Object.fromEntries(C.PARTS.map(k => [k, net.g.deck[k].length]));
-  const players = net.g.players.map(({ name, bot, left, hands, done }) => ({ name, bot, left: !!left, hands, done }));
-  net.members.forEach(x => { const seat = net.g.players.findIndex(p => p.mid === x.id); if (seat >= 0) x.link?.send({ t: 'game', seat, g: { gid, moves, kinds, turn, last, over, phase, up, goal, together, held, deck, players } }); });
+function tellGame() { // the order of the face-down cards stays with the host, and so do cards that a player may not see
+  const deck = Object.fromEntries(C.PARTS.map(k => [k, net.g.deck[k].length]));
+  net.members.forEach(x => {
+    const seat = net.g.players.findIndex(p => p.mid === x.id); if (seat < 0) return;
+    const { gid, moves, kinds, turn, last, over, phase, up, goal, together, hidden, held, players } = C.view(net.g, seat);
+    x.link?.send({ t: 'game', seat, g: { gid, moves, kinds, turn, last, over, phase, up, goal, together, hidden, held, deck, players: players.map(({ name, bot, left, hands, done }) => ({ name, bot, left: !!left, hands, done })) } });
+  });
 }
 
 /* guest */
@@ -233,7 +241,7 @@ function enter(code) {
         if (net.view === 'wait') history.replaceState(null, '', '#room-' + code);
         if (net.view !== 'game' || !net.playing) { clearTimeout(timer); land(); net.view = 'lobby'; net.queue = []; render(); }
       }
-      if (m.t === 'game') { const g = clean(m.g); if (g && g.players[m.seat]) { net.queue.push({ g, seat: +m.seat }); if (!busy) next(); } }
+      if (m.t === 'game') { const g = clean(m.g), own = g?.players[m.seat]; if (own?.hands.every(x => C.PARTS.every(k => x[k]))) { net.queue.push({ g, seat: +m.seat }); if (!busy) next(); } }
     },
   }); render();
 }
@@ -242,12 +250,12 @@ function clean(x) {
   try {
     const ok = a => { if (!C.KINDS.includes(a)) throw 0; return a; }, int = (n, hi) => { if (!Number.isInteger(n) || n < 0 || n >= hi) throw 0; return n; };
     const part = k => { if (!C.PARTS.includes(k)) throw 0; return k; }, each = f => Object.fromEntries(C.PARTS.map(k => [k, f(k)])), n = x.players.length; if (n < 2 || n > SEATS) return null;
-    const sets = x.together ? int(x.goal, 4) : 1, src = f => f === 'up' ? 'up' : 'deck', held = x.held && !x.over ? { part: part(x.held.part), a: ok(x.held.a), from: src(x.held.from) } : null;
+    const sets = x.together ? int(x.goal, 4) : 1, src = f => f === 'up' ? 'up' : 'deck', may = a => a === null && x.hidden && !x.over ? null : ok(a), held = x.held && !x.over ? { part: part(x.held.part), a: may(x.held.a), from: src(x.held.from) } : null;
     return {
-      gid: String(x.gid), goal: int(x.goal, 4), moves: int(x.moves, 1e6), kinds: x.kinds.slice(0, 99).map(ok), turn: int(x.turn, n), phase: x.over ? 'over' : held ? 'place' : 'draw', held, together: !!x.together,
-      last: x.last && { who: int(x.last.who, n), hand: held ? -1 : int(x.last.hand, sets), part: part(x.last.part), a: ok(x.last.a), from: src(x.last.from), built: x.last.built ? ok(x.last.built) : null }, over: x.over && { who: int(x.over.who, n), a: ok(x.over.a) },
+      gid: String(x.gid), goal: int(x.goal, 4), moves: int(x.moves, 1e6), kinds: x.kinds.slice(0, 99).map(ok), turn: int(x.turn, n), phase: x.over ? 'over' : held ? 'place' : 'draw', held, together: !!x.together, hidden: !!x.hidden,
+      last: x.last && { who: int(x.last.who, n), hand: held ? -1 : int(x.last.hand, sets), part: part(x.last.part), a: may(x.last.a), from: src(x.last.from), built: x.last.built ? ok(x.last.built) : null }, over: x.over && { who: int(x.over.who, n), a: ok(x.over.a) },
       up: each(k => { if (!x.up[k].length && held?.part !== k) throw 0; return x.up[k].slice(-99).map(ok); }), deck: each(k => Array(int(x.deck[k], 99)).fill(null)),
-      players: x.players.map((p, i) => ({ i, name: String(p.name).slice(0, 14), bot: !!p.bot, left: !!p.left, done: p.done.slice(0, 3).map(ok), hands: Array.from({ length: sets }, (_, h) => each(k => ok(p.hands[h][k]))) })),
+      players: x.players.map((p, i) => ({ i, name: String(p.name).slice(0, 14), bot: !!p.bot, left: !!p.left, done: p.done.slice(0, 3).map(ok), hands: Array.from({ length: sets }, (_, h) => each(k => may(p.hands[h][k]))) })),
     };
   } catch { return null; }
 }
@@ -273,7 +281,7 @@ function next() {
 function flow() {
   clearTimeout(timer); land(); const g = game(), on = g && (!net || net.view === 'game'); if (on && g.over) finish(g); if (!net) save(); render(); if (!on) return;
   if (net && !g.over && g.turn === seat() && g.last && g.last.who !== seat()) Sound.fx('turn', .05);
-  $('#say').textContent = g.over ? $('.end h2').textContent : `${did(g)}. ${headline(g)}`;
+  $('#say').textContent = g.over ? $('.end h2').textContent : `${did(C.view(g, seat()))}. ${headline(g)}`;
   if (net && (net.host ? net.inbox : net.queue).length) return next();
   if (!g.over && C.me(g).bot && (!net || net.host)) timer = setTimeout(() => { if (C.me(g).bot) turn(C.bot); }, 650);
 }
@@ -293,7 +301,8 @@ function setup() { // choices for the next game against bots
 }
 // Finished animals leave the game, so more players or more animals to build need more of them
 const fewest = () => C.least(net ? net.members.length + spare() : S.rivals + 1, S.goal);
-const choices = () => stepper('animals', T.count, Math.max(S.animals, fewest()), fewest(), C.KINDS.length) + stepper('goal', T.goal, S.goal, 1, 3) + (S.goal > 1 ? `<div class="seg way" role="group" aria-label="${T.order}"><span>${T.order}</span>${[[0, T.inTurn], [1, T.atOnce]].map(([v, t]) => `<button data-a="together" id="together-${v}" data-v="${v}" class="${+S.together === v ? 'on' : ''}" aria-pressed="${+S.together === v}">${t}</button>`).join('')}</div>` : '');
+const pair = (key, name, no, yes) => `<div class="seg way" role="group" aria-label="${name}"><span>${name}</span>${[[0, no], [1, yes]].map(([v, t]) => `<button data-a="${key}" id="${key}-${v}" data-v="${v}" class="${+S[key] === v ? 'on' : ''}" aria-pressed="${+S[key] === v}">${t}</button>`).join('')}</div>`;
+const choices = () => stepper('animals', T.count, Math.max(S.animals, fewest()), fewest(), C.KINDS.length) + stepper('goal', T.goal, S.goal, 1, 3) + (S.goal > 1 ? pair('together', T.order, T.inTurn, T.atOnce) : '') + pair('hidden', T.face, T.faceUp, T.faceDown);
 function badges() {
   box(T.badges, `<p>${T.badgesIntro(got(), C.KINDS.length)}</p>
 <ul class="badges">${C.KINDS.map(a => `<li class="${S.won[a] ? 'won' : 'locked'}">${Art.pic({ head: a, body: a, front: a, hind: a })}<b>${AN(a)}</b><small>${S.won[a] ? T.wins(S.won[a]) : T.locked}</small></li>`).join('')}</ul>`);
@@ -303,13 +312,13 @@ function credits() { // some of the licenses require naming the author and the l
 }
 function deal() {
   const seed = Math.floor(Math.random() * 2 ** 31), bot = name => ({ name, bot: true });
-  if (!net) { S.g = C.create(seed, [{ name: '' }, ...NAMES.slice(0, S.rivals).map(bot)], S.animals, S.goal, S.together); return flow(); }
+  if (!net) { S.g = C.create(seed, [{ name: '' }, ...NAMES.slice(0, S.rivals).map(bot)], S.animals, S.goal, S.together, S.hidden); return flow(); }
   const people = net.members, bots = spare(); if (people.length + bots < 2) { net.view = 'lobby'; tellRoom(); return render(); }
-  net.g = C.create(seed, [...people, ...NAMES.slice(0, bots).map(bot)], S.animals, S.goal, S.together); net.g.gid = String(Math.random()); net.inbox = [];
+  net.g = C.create(seed, [...people, ...NAMES.slice(0, bots).map(bot)], S.animals, S.goal, S.together, S.hidden); net.g.gid = String(Math.random()); net.inbox = [];
   people.forEach((x, i) => net.g.players[i].mid = x.id); net.seat = 0; net.view = 'game'; tellRoom(); tellGame(); flow();
 }
 const act = {
-  animals(v) { S.animals = Math.max(S.animals, fewest()); pickOne('animals', v, fewest(), C.KINDS.length); }, goal(v) { pickOne('goal', v, 1, 3); }, together(v) { S.together = v === '1'; save(); if (net) render(); else setup(); }, rivals(v) { pickOne('rivals', v, 1, NAMES.length); },
+  animals(v) { S.animals = Math.max(S.animals, fewest()); pickOne('animals', v, fewest(), C.KINDS.length); }, goal(v) { pickOne('goal', v, 1, 3); }, together: v => either('together', v), hidden: v => either('hidden', v), rivals(v) { pickOne('rivals', v, 1, NAMES.length); },
   again() { if ($('#box').open) $('#box').close(); deal(); },
   draw(v) { play('draw', v); }, grab(v) { play('grab', v); }, place(v) { play('place', +v); },
   lang() { S.lang = lang() === 'vi' ? 'en' : 'vi'; save(); if (busy) { clearTimeout(timer); flow(); } else { render(); } },
@@ -321,6 +330,7 @@ const act = {
   copy() { const url = location.href.split('#')[0] + '#room-' + net.code; navigator.clipboard?.writeText(url).then(() => { if (net) { net.copied = true; render(); setTimeout(() => { if (net?.copied) { net.copied = false; if (net.view === 'lobby') render(); } }, 2000); } }, () => {}); },
   leave() { if (net.host) net.members.forEach(x => x.link?.send({ t: 'end' })); else net.link?.send({ t: 'bye' }); quit(); },
 };
+function either(key, v) { S[key] = v === '1'; save(); if (net) render(); else setup(); }
 function pickOne(key, v, lo, hi) { S[key] = Math.max(lo, Math.min(hi, S[key] + +v)); save(); if (net) render(); else setup(); }
 function play(a, v) {
   const g = game(); if (busy || !g || g.over || g.turn !== seat()) return;
@@ -334,7 +344,7 @@ function invited() { // a link to a room, or to the online page
 function boot() {
   const start = d => {
     document.body.insertAdjacentHTML('afterbegin', Art.defs);
-    S = { ...S, ...load(), ...(d?.S || {}) }; speak(); if (S.g?.v !== 6) S.g = C.create(Math.floor(Math.random() * 2 ** 31), [{ name: '' }, ...NAMES.slice(0, S.rivals).map(name => ({ name, bot: true }))], S.animals, S.goal, S.together);
+    S = { ...S, ...load(), ...(d?.S || {}) }; speak(); if (S.g?.v !== 7) S.g = C.create(Math.floor(Math.random() * 2 ** 31), [{ name: '' }, ...NAMES.slice(0, S.rivals).map(name => ({ name, bot: true }))], S.animals, S.goal, S.together, S.hidden);
     invited() ? render() : flow();
     addEventListener('hashchange', () => { if ((!net || net.view === 'setup') && invited()) { clearTimeout(timer); land(); render(); } });
     if (!S.won || typeof S.won !== 'object') S.won = {}; Sound.mute(!S.sound);
