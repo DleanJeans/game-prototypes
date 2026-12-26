@@ -18,7 +18,7 @@ en: {
   connecting: 'Connecting', room: 'Room', share: 'Send this link to your friends, or tell them the code.', copy: 'Copy link', copied: 'Copied', players: 'Players', host: 'host', me: 'you', start: 'Start the game', needTwo: 'Wait for a friend, or add a bot.',
   waitStart: 'Waiting for the host to start.', waitNext: 'A game is being played. You are in the next one.', waitAgain: 'Waiting for the host to start another game.', settings: 'Room settings', leave: 'Leave room', retry: 'Connection lost. Reconnecting',
   errRoom: 'There is no open room with that code.', errFull: 'That room is full.', errNet: 'Could not connect. Check your internet and try again.', errLost: 'Lost the connection to the room.', errEnd: 'The host closed the room.', errCode: 'A room code has 4 letters.',
-  sound: 'Sound', badges: 'Badges', badgesIntro: (n, all) => n === all ? `You have won with all ${all} animals!` : `Win with an animal to collect it. ${n} of ${all} so far.`, newBadge: (a, n, all) => `New badge: ${a}. ${n} of ${all} collected.`, wins: n => `${n} win${n === 1 ? '' : 's'}`, locked: 'Not won yet', close: 'Close',
+  sound: 'Sound', badges: 'Badges', badgesIntro: (n, all) => n === all ? `You have won with all ${all} animals!` : `Win with an animal to collect it. ${n} of ${all} so far.`, newBadge: (a, n, all) => `New badge: ${a}. ${n} of ${all} collected.`, wins: n => `${n} win${n === 1 ? '' : 's'}`, locked: 'Not won yet', close: 'Close', credits: 'Sound credits', creditsIntro: 'Real recordings, cut short and matched in volume. The kangaroo is a made-up voice.',
 },
 vi: {
   title: 'Thẻ bài ghép thú', other: 'English', short: 'EN',
@@ -38,6 +38,6 @@ vi: {
   connecting: 'Đang kết nối', room: 'Phòng', share: 'Gửi link này cho bạn bè, hoặc đọc mã phòng cho họ.', copy: 'Sao chép link', copied: 'Đã sao chép', players: 'Người chơi', host: 'chủ phòng', me: 'bạn', start: 'Bắt đầu', needTwo: 'Hãy chờ thêm bạn, hoặc thêm máy.',
   waitStart: 'Đang chờ chủ phòng bắt đầu.', waitNext: 'Phòng đang chơi. Bạn sẽ vào ván sau.', waitAgain: 'Đang chờ chủ phòng mở ván mới.', settings: 'Cài đặt phòng', leave: 'Rời phòng', retry: 'Mất kết nối. Đang kết nối lại',
   errRoom: 'Không có phòng nào đang mở với mã này.', errFull: 'Phòng đã đủ người.', errNet: 'Không kết nối được. Hãy kiểm tra mạng rồi thử lại.', errLost: 'Đã mất kết nối với phòng.', errEnd: 'Chủ phòng đã đóng phòng.', errCode: 'Mã phòng có 4 chữ cái.',
-  sound: 'Âm thanh', badges: 'Huy hiệu', badgesIntro: (n, all) => n === all ? `Bạn đã thắng với cả ${all} con thú!` : `Thắng với con thú nào thì nhận huy hiệu của con đó. Đã có ${n}/${all}.`, newBadge: (a, n, all) => `Huy hiệu mới: ${a}. Đã có ${n}/${all}.`, wins: n => `Thắng ${n} lần`, locked: 'Chưa thắng', close: 'Đóng',
+  sound: 'Âm thanh', badges: 'Huy hiệu', badgesIntro: (n, all) => n === all ? `Bạn đã thắng với cả ${all} con thú!` : `Thắng với con thú nào thì nhận huy hiệu của con đó. Đã có ${n}/${all}.`, newBadge: (a, n, all) => `Huy hiệu mới: ${a}. Đã có ${n}/${all}.`, wins: n => `Thắng ${n} lần`, locked: 'Chưa thắng', close: 'Đóng', credits: 'Nguồn âm thanh', creditsIntro: 'Đây là các bản ghi âm thật, đã được cắt ngắn và chỉnh âm lượng. Riêng tiếng chuột túi là giọng tự tạo.',
 },
 };

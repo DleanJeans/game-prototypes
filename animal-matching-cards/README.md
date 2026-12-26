@@ -11,7 +11,7 @@ Online: one player creates a room and shares its link or 4-letter code. That pla
 
 The page is in English and Vietnamese (`text.js`). It starts in the device's language, and a button switches it.
 
-Every animal you win with earns a badge, kept in the browser. Sounds are made with Web Audio in `sound.js`, so there are no sound files.
+Every animal you win with earns a badge, kept in the browser. The animals are real recordings, stored in `calls.js` with their authors and licenses, which the page lists under Sound credits. All other sounds, and the kangaroo, are made with Web Audio in `sound.js`.
 
 Files: `core.js` (rules and bot, no drawing), `art.js` (copied from the board game), `net.js` (connections), `app.js` and `style.css` (the page), `sim.js` (`node sim.js 5000 3 12 2` plays bot games with 3 players and 12 animals, 2 to build).
 

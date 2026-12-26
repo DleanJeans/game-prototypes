@@ -92,7 +92,8 @@ function table(g) {
 ${turn}${mid}
 <section class="hand row" aria-label="${T.yourCards}">${four(g, p, 0, true)}</section></div>`}
 <p class="rules">${T.rules} ${g.together ? T.togetherRule(g.goal) : g.goal > 1 ? T.goalRule(g.goal) : T.matchRule}</p>
-<p class="rules"><b>${T.list(g.kinds.length)}</b> ${g.kinds.map(a => g.goal > 1 && g.players.some(q => q.done.includes(a)) ? `<s>${low(AN(a))}</s>` : low(AN(a))).join(', ')}.</p>`;
+<p class="rules"><b>${T.list(g.kinds.length)}</b> ${g.kinds.map(a => g.goal > 1 && g.players.some(q => q.done.includes(a)) ? `<s>${low(AN(a))}</s>` : low(AN(a))).join(', ')}.</p>
+<p class="rules"><button class="link" id="credits" data-a="credits">${T.credits}</button></p>`;
 }
 // Zoom out a little for the few mixes that are too tall or too wide for the usual frame
 function fit() {
@@ -290,6 +291,9 @@ function badges() {
   box(T.badges, `<p>${T.badgesIntro(got(), C.KINDS.length)}</p>
 <ul class="badges">${C.KINDS.map(a => `<li class="${S.won[a] ? 'won' : 'locked'}">${Art.pic({ head: a, body: a, front: a, hind: a })}<b>${AN(a)}</b><small>${S.won[a] ? T.wins(S.won[a]) : T.locked}</small></li>`).join('')}</ul>`);
 }
+function credits() { // some of the licenses require naming the author and the license
+  box(T.credits, `<p>${T.creditsIntro}</p><dl class="credits">${C.KINDS.filter(a => CALLS[a]).map(a => { const [what, by, terms, url] = CALLS[a].from; return `<dt>${AN(a)}</dt><dd><a href="${esc(url)}" target="_blank" rel="noopener">${esc(what)}</a><br>${esc(by)}, ${esc(terms)}</dd>`; }).join('')}</dl>`);
+}
 function deal() {
   const seed = Math.floor(Math.random() * 2 ** 31), bot = name => ({ name, bot: true });
   if (!net) { S.g = C.create(seed, [{ name: '' }, ...NAMES.slice(0, S.rivals).map(bot)], S.animals, S.goal, S.together); return flow(); }
@@ -303,7 +307,7 @@ const act = {
   draw(v) { play('draw', v); }, grab(v) { play('grab', v); }, place(v) { play('place', +v); },
   lang() { S.lang = lang() === 'vi' ? 'en' : 'vi'; save(); if (busy) { clearTimeout(timer); flow(); } else { render(); } },
   online() { clearTimeout(timer); land(); net = { view: 'setup', g: null, seat: 0 }; render(); scrollTo(0, 0); },
-  create: openRoom, badges, setup, shut() { $('#box').close(); },
+  create: openRoom, badges, setup, credits, shut() { $('#box').close(); },
   sound() { S.sound = !S.sound; Sound.mute(!S.sound); save(); render(); Sound.fx('tap'); },
   bots(v) { net.bots = Math.max(0, Math.min(SEATS - net.members.length, spare() + +v)); tellRoom(); render(); },
   settings() { net.view = 'lobby'; tellRoom(); render(); },

@@ -1,8 +1,14 @@
-// All sounds are made here with Web Audio, so there are no sound files to load. Each animal is a cartoon voice.
+// Animals are real recordings from calls.js. Card and button sounds are made here with Web Audio, and so is a cartoon voice
+// for each animal, used when it has no recording or the browser can't play it.
 const Sound = (() => {
+const tape = {}; // the recordings, once decoded
 let ctx = null, out = null, on = true, hiss = null, asked = 0;
 // Browsers only allow sound after a tap or a key press
-function wake() { asked = Date.now(); try { ctx ??= new AudioContext(); if (!out) { out = ctx.createDynamicsCompressor(); out.connect(ctx.destination); } if (ctx.state !== 'running') ctx.resume(); } catch {} }
+function wake() { asked = Date.now(); try { ctx ??= new AudioContext(); if (!out) { out = ctx.createDynamicsCompressor(); out.connect(ctx.destination); } if (ctx.state !== 'running') ctx.resume(); load(); } catch {} }
+function load() {
+  if (typeof CALLS === 'undefined') return;
+  for (const a in CALLS) if (!(a in tape)) { tape[a] = null; const b = Uint8Array.from(atob(CALLS[a].mp3), c => c.charCodeAt(0)); ctx.decodeAudioData(b.buffer, d => tape[a] = d, () => {}); }
+}
 function noise(c) { // one second of white noise
   if (hiss?.sampleRate === c.sampleRate) return hiss; hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return hiss;
 }
@@ -30,7 +36,7 @@ const CALL = {
   eagle: [0.48, { d: .5, f: [2300, 3300, 1900], air: .15, vib: [32, 60], form: [[2800, 1.5, 1]] }, { at: .55, d: .22, f: [2900, 2100], air: .15, form: [[2600, 1.5, .8]] }, { at: .8, d: .2, f: [2700, 1900], air: .15, form: [[2400, 1.5, .6]] }],
   croc: [0.6, { d: .65, f: [58, 72, 50], air: .3, am: [19, .95], form: [[180, 1.5, 1], [520, 2, .9], [1300, 2, .35]], a: .08 }, { at: .72, d: .06, type: 'none', air: 1, form: [[1900, .8, 2]], a: .002 }, knock(.72, 260, .8)],
   hippo: [1.03, { d: .3, f: [150, 115], air: .15, form: [[260, 3, 1], [620, 3, .8]] }, ...times(3, .19, { at: .36, d: .15, f: [120, 88], air: .15, form: [[260, 3, 1], [560, 3, .8]] })],
-  kangaroo: [0.48, ...times(2, .13, { d: .07, type: 'none', air: 1, form: [[1500, 2, 1.4]], a: .004 }), { at: .3, d: .5, f: [170, 420, 300], type: 'triangle', vib: [15, 260], g: .8 }],
+  kangaroo: [0.34, ...times(2, .13, { d: .07, type: 'none', air: 1, form: [[1500, 2, 1.4]], a: .004 }), { at: .3, d: .5, f: [170, 420, 300], type: 'triangle', vib: [15, 260], g: .8 }],
   elephant: [0.67, { d: .95, f: [300, 560, 640, 600, 360], air: .2, am: [55, .45], vib: [7, 40], form: [[700, 2, .8], [1300, 2, 1], [2500, 2, .6]], a: .05 }],
   frog: [2.27, { d: .13, f: [150, 170], am: [48, .95], form: [[650, 3, 1], [1700, 3, .7]] }, { at: .16, d: .2, f: [190, 290], am: [55, .9], form: [[850, 3, 1], [2000, 3, .7]] }],
   goat: [1.61, { d: .85, f: [430, 470, 390], am: [9.5, .85], vib: [9.5, 70], air: .08, form: [[760, 3, 1], [1750, 4, .9], [2600, 4, .4]], a: .04 }],
@@ -52,10 +58,14 @@ const FX = {
   win: [.6, note(0, 523), note(.13, 659), note(.26, 784), note(.39, 1047, .6)], lose: [.45, note(0, 392, .25), note(.2, 330, .25), note(.4, 262, .5)], badge: [.5, note(0, 1047), note(.1, 1319), note(.2, 1568), note(.3, 2093, .5)],
 };
 function build(c, to, t, [loud, ...parts], g = 1) { const m = c.createGain(); m.gain.value = loud * g; m.connect(to); parts.forEach(p => voice(c, m, t, p)); }
-function go(set, wait, g) { if (on && ctx && (ctx.state === 'running' || Date.now() - asked < 500) && !document.hidden) build(ctx, out, ctx.currentTime + .02 + wait, set, g); }
+const can = () => on && ctx && (ctx.state === 'running' || Date.now() - asked < 500) && !document.hidden;
+function go(set, wait, g) { if (can()) build(ctx, out, ctx.currentTime + .02 + wait, set, g); }
 return {
-  wake, mute(v) { on = !v; }, CALL, FX, build,
+  wake, tape, mute(v) { on = !v; }, CALL, FX, build,
   fx(name, wait = 0, g = 1) { go(FX[name], wait, g); },
-  animal(a, wait = 0, g = 1) { if (CALL[a]) go(CALL[a], wait, g); },
+  animal(a, wait = 0, g = 1) {
+    if (tape[a] && can()) { const n = ctx.createBufferSource(), v = ctx.createGain(); n.buffer = tape[a]; v.gain.value = g * .8; n.connect(v).connect(out); n.start(ctx.currentTime + .02 + wait); return; }
+    if (CALL[a]) go(CALL[a], wait, g);
+  },
 };
 })();
