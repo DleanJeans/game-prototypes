@@ -60,18 +60,20 @@ function botPanel(s, ui) {
 }
 function dreamPanel(s, ui) {
   const h = s.hist[s.hist.length - 1], v = busy(s, ui) ? { ...s, phase: 'day', hist: s.hist.slice(0, -1), prev: h.prev } : s;
-  return `<section class="paper dream"><h2>Dream: ${C.DREAMS[s.dream][0]}</h2>${App.notebook(v, { act: 'num', mark: s.bets.map(b => b.n), on: s.phase === 'day' })}</section>`;
+  return `<section class="paper dream"><h2>Dream: ${C.DREAMS[s.dream][0]}</h2>${App.notebook(v, { act: 'num', mark: s.bets.map(b => b.n), on: s.phase === 'day' }).replace('<th>Shadow</th>', '<th class="sh" title="Bóng dương: each digit moves five along, so 14 becomes 69">Shadow</th>')}</section>`;
 }
 // "Adds a Snitch" gets a little card explaining it on hover or focus
 const tip = t => t.replace(/Adds a Snitch( to your deck)?/, m => `<span class="snw">${m}<span class="tip" role="tooltip">${Art.card('snitch')}<b>Snitch</b>A dead card. You can't play it, it just takes up a place in your hand.</span></span>`);
+const SHADOW = `<b>Bóng dương</b>Each digit moves five along, going past 9 back to 0: 0↔5, 1↔6, 2↔7, 3↔8, 4↔9. So 14 becomes 69.`;
+const title = id => id === 'shadow' ? `<span class="snw">${K[id].n}<span class="tip" role="tooltip">${SHADOW}</span></span>` : K[id].n;
 // A worked example for each card: slots before, slots after. '?' is a hidden slot, '*' marks what changed.
 const EX = { copy: ['27 ?', '27 *27'], back: ['? 27', '*27 27'], flip: ['27', '*72'], up: ['58', '*59'], down: ['60', '*59'], shadow: ['14', '*69'], twin: ['53', '*55'], extra: ['27', '27 *27'], trio: ['? 27 ?', '*27 27 *27'], peek: ['41%', '*51%'], tea: ['×2', '*×2.5'], mouth: ['×2', '*×4'] };
 const mini = t => `<span class="mr">${t.split(' ').map(v => v === '?' ? '<i class="q"></i>' : v[0] === '*' ? `<i class="n">${v.slice(1)}</i>` : `<i>${v}</i>`).join('')}</span>`;
 const ex = id => id === 'promote' ? `<span class="ex up"><span class="mr"><small>4th</small><i class="n">27</i></span><b>↑</b><span class="mr"><small>5th</small><i>27</i></span></span>`
   : EX[id] ? `<span class="ex ${EX[id][0].split(' ').length > 1 ? 'st' : ''}">${mini(EX[id][0])}<b>${EX[id][0].split(' ').length > 1 ? '↓' : '→'}</b>${mini(EX[id][1])}</span>` : `<span class="ex">${Art.card(id)}</span>`;
-const face = id => `${ex(id)}<h3>${K[id].n}</h3><p>${tip(K[id].t)}</p>`;
+const face = id => `${ex(id)}<h3>${title(id)}</h3><p>${tip(K[id].t)}</p>`;
 const guideBtn = ui => `<button class="chip" id="guide" data-a="guide" aria-expanded="${!!ui.guide}">${ui.guide ? 'Close guide' : 'Card guide'}</button>`;
-const guide = (s, ui) => ui.guide ? `<section class="paper gd"><h2>What every card does</h2><p class="mute">The red number is what the card changes. Cards in your deck come first.</p><div class="gl">${Object.keys(K).sort((a, b) => s.deck.includes(b) - s.deck.includes(a)).map(c => `<div>${ex(c)}<div><h3>${K[c].n}${s.deck.includes(c) ? '<small>in your deck</small>' : ''}</h3><p>${K[c].t}</p><p class="use">${K[c].use}</p></div></div>`).join('')}</div></section>` : '';
+const guide = (s, ui) => ui.guide ? `<section class="paper gd"><h2>What every card does</h2><p class="mute">The red number is what the card changes. Cards in your deck come first.</p><div class="gl">${Object.keys(K).sort((a, b) => s.deck.includes(b) - s.deck.includes(a)).map(c => `<div>${ex(c)}<div><h3>${title(c)}${s.deck.includes(c) ? '<small>in your deck</small>' : ''}</h3><p>${K[c].t}</p><p class="use">${K[c].use}</p></div></div>`).join('')}</div></section>` : '';
 // The first two nights walk through a gamble, then one card, one bet and the draw
 function coach(s, ui) {
   if (s.week > 1 || s.day > 2 || s.phase !== 'day') return '';
@@ -153,6 +155,11 @@ function openPick(s) {
   d.addEventListener('keydown', e => { const b = e.target.closest('.pg button'); if (!b) return; const n = +b.dataset.v, m = { ArrowLeft: n - 1, ArrowRight: n + 1, ArrowUp: n - 10, ArrowDown: n + 10 }[e.key]; if (m == null) return; e.preventDefault(); if (m >= 0 && m < 100) document.getElementById('k' + m).focus(); });
 }
 addEventListener('hashchange', closePick);
+// On a touch screen, tapping a card name's dotted underline opens its tooltip and leaves the card unpicked
+addEventListener('click', e => {
+  const t = e.target.closest('.rig h3 .snw'); document.querySelectorAll('.rig .snw.open').forEach(x => x !== t && x.classList.remove('open'));
+  if (t && matchMedia('(hover:none)').matches) { e.stopPropagation(); t.classList.toggle('open'); }
+}, true);
 const acts = {
   pick(s) { if (s.phase === 'day') openPick(s); },
   pickx() { document.getElementById('pickd').close(); },

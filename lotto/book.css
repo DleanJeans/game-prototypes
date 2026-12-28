@@ -50,6 +50,9 @@
 .game.book .wins{padding-left:20px}.game.book .rent{background:var(--teal);border-radius:6px;padding:7px 12px}
 .game.book .perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.game.book .perks button{border:2px solid var(--ink);border-radius:8px;background:#fff;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.35}.game.book .perks b{font-size:16px;line-height:1.2}.game.book .perks .on{background:var(--green);border-color:var(--green);color:#fff}
 .game.book .own{margin-top:18px}.game.book .own ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 28px}
+/* tonight's leaked results */
+.game.book .tip{background:var(--teal);color:var(--ink);border-radius:6px;padding:6px 10px;justify-self:start}.game.book .tip span{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:middle}.game.book .tip b{background:#fff;border-radius:4px;padding:2px 6px}.game.book .tip .on{background:var(--red);color:#fff}
+.game.book .cells .leaked{box-shadow:inset 0 0 0 3px var(--mid)}
 /* all perks */
 #bookperks{min-height:44px;padding:4px 12px 0;border-radius:8px;background:var(--deep);font:400 22px/1 Lalezar,'Be Vietnam Pro',sans-serif;box-shadow:inset 0 0 0 2px #7fb5a6}#bookperks:disabled{opacity:.5}
 .game.book .allp{max-width:1100px;margin:0 auto;padding:18px 24px 24px}.game.book .allp h2{font-size:36px}

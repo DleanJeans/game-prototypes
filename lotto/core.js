@@ -189,17 +189,17 @@ const PERKS = {
   lookout: { n: 'Lookout on the corner', t: 'You always know which strangers are police.' },
   cheap: { n: 'Old friend upstairs', t: 'Covering a number costs 3% instead of 15%.' },
   tea: { n: 'Free iced tea', t: 'The first two people you refuse each day do not mind.' },
-  ear: { n: 'Ear at the lottery office', t: 'After you close, see five of tonight\'s results.' },
+  ear: { n: 'Ear at the lottery office', t: 'See three of tonight\'s results each morning and five more after you close. Never the special.' },
   tight: { n: 'Tight odds', t: 'You pay 60 to 1 on the special instead of 70.' },
 };
-const BOOK = { cash: 1500, rent: [300, 600, 900, 1300], lo: 3, de: 70 };
+const BOOK = { ear: 3, earClose: 5, cash: 1500, rent: [300, 600, 900, 1300], lo: 3, de: 70 };
 function bookNew(seed) {
   const s = start(base('book', seed));
   Object.assign(s, { cash: BOOK.cash, trust: FOLK.map(() => 3), perks: [] }); bookDay(s); return s;
 }
 const has = (s, p) => s.perks.includes(p);
 function bookDay(s) {
-  s.phase = 'day'; s.at = 0; s.led = []; s.refused = 0; s.last = null; s.leak = []; s.fine = 0; s.log = '';
+  s.phase = 'day'; s.at = 0; s.led = []; s.refused = 0; s.last = null; s.leak = []; s.slots = []; s.fine = 0; s.log = '';
   s.tape = makeDraw(s); const sc = 1 + 0.4 * (s.week - 1), d = dreamNum(s), q = [];
   const lo = () => 10 * Math.round((3 + ri(s, 10)) * sc);
   FOLK.forEach((f, i) => {
@@ -217,7 +217,10 @@ function bookDay(s) {
     q.push({ who: -2, cop, shoes, n: ri(s, 100), kind: 'lo', amt: Math.round(lo() * 1.5 / 10) * 10, q: shoes ? 'So this is where one places a bet?' : 'A friend sent me. Quick, please.' });
   }
   s.queue = shuffle(s, q);
+  if (has(s, 'ear')) bookLeak(s, BOOK.ear);
 }
+// Leaks n results not leaked yet today. s.slots holds their places in the draw.
+function bookLeak(s, n) { s.slots = s.slots || []; const more = shuffle(s, [...Array(26).keys()].filter(i => !s.slots.includes(i))).slice(0, n); s.slots.push(...more); s.leak.push(...more.map(i => s.tape[i])); }
 function bookAct(s, a) {
   const c = s.queue[s.at]; if (s.phase !== 'day' || !c) return false;
   if (a === 'refuse') {
@@ -227,7 +230,7 @@ function bookAct(s, a) {
   else if (a === 'take') { s.cash += c.amt; s.led.push({ n: c.n, kind: c.kind, amt: c.amt, who: c.who }); s.log = ''; }
   else { const f = Math.max(1, Math.round(c.amt * (has(s, 'phone') ? 0.12 : 0.05))); s.cash += f; s.log = `Passed up. You keep ${f}k₫.`; }
   s.at++;
-  if (s.at >= s.queue.length) { s.phase = 'close'; if (has(s, 'ear')) s.leak = shuffle(s, [...Array(26).keys()]).slice(0, 5).map(i => s.tape[i]); }
+  if (s.at >= s.queue.length) { s.phase = 'close'; if (has(s, 'ear')) bookLeak(s, BOOK.earClose); }
   return true;
 }
 const dePay = s => has(s, 'tight') ? 60 : BOOK.de;

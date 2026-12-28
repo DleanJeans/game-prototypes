@@ -21,7 +21,8 @@ const callout = (s, i) => { const w = winsAt(s, i), pre = i === 26 ? `Special pr
 function takeLine(s, c) {
   const o = C.owed(s, c.n), lo = o.lo + (c.kind === 'lo' ? c.amt * BOOK.lo : 0), de = o.de + (c.kind === 'de' ? c.amt * C.dePay(s) : 0), cash = s.cash + c.amt;
   let t, bad = false;
-  if (c.kind === 'lo') {
+  if (c.kind === 'lo' && s.leak.includes(c.n)) { bad = true; t = `Your friend says ${p2(c.n)} falls tonight. Take this bet and you pay at least <b>${m(lo)}</b>.`; }
+  else if (c.kind === 'lo') {
     const h = Math.floor(cash / lo) + 1; bad = h <= 1;
     t = `Take this bet and one hit on ${p2(c.n)} costs you <b>${m(lo)}</b>.` + (h <= 1 ? ' <b>That would clean you out.</b>' : h <= 3 ? ` ${['', '', 'Two', 'Three'][h]} hits would clean you out.` : '');
     if (de) { t += ` As the special prize it costs <b>${m(lo + de)}</b>.`; bad = bad || lo + de > cash; }
@@ -48,8 +49,8 @@ function grid(s, ui) {
   else line = res ? (revealing(ui) ? 'Red means you are paying somebody.' : 'Tap a number to see how it did.') : s.led.length ? 'Tap a number with bets on it to see the risk or cover it.' : 'You hold no bets tonight.';
   const cells = Array.from({ length: 100 }, (_, n) => {
     const o = C.owed(s, n), all = o.lo + o.de, r = Math.min(1, all / cash), a = all ? Math.round(18 + 82 * r) : 0;
-    const cls = [all ? 'has' : '', a > 62 ? 'hot' : '', o.de ? 'de' : '', c?.n === n ? 'cur' : '', ui.sel === n ? 'sel' : '', costly.has(n) ? 'pay' : fell.includes(n) ? 'fell' : ''].join(' ');
-    return `<button id="c-${n}" class="${cls}" ${all ? `style="--a:${a}%"` : ''} data-a="num" data-v="${n}" aria-label="${p2(n)}${all ? `, up to ${m(all)} owed` : ''}"><b>${p2(n)}</b>${all ? `<i>${short(all)}</i>` : ''}</button>`;
+    const cls = [all ? 'has' : '', a > 62 ? 'hot' : '', o.de ? 'de' : '', c?.n === n ? 'cur' : '', ui.sel === n ? 'sel' : '', !res && s.leak.includes(n) ? 'leaked' : '', costly.has(n) ? 'pay' : fell.includes(n) ? 'fell' : ''].join(' ');
+    return `<button id="c-${n}" class="${cls}" ${all ? `style="--a:${a}%"` : ''} data-a="num" data-v="${n}" aria-label="${p2(n)}${!res && s.leak.includes(n) ? ', falls tonight' : ''}${all ? `, up to ${m(all)} owed` : ''}"><b>${p2(n)}</b>${all ? `<i>${short(all)}</i>` : ''}</button>`;
   }).join('');
   return `<section class="paper gt owe"><div class="hd"><h2>${res && !revealing(ui) ? "What fell tonight" : "What you owe if a number falls"}</h2>${s.led.some(b => b.kind === 'de') ? '<span class="key">Special prize bet included</span>' : ''}</div><div class="cells">${cells}</div>
 <div class="line ${bad ? 'bad' : ''}">${sel != null ? `<b class="d tag">${p2(sel)}</b>` : ''}<p>${line}</p>${s.phase === 'close' && sel != null && C.owed(s, sel).st ? coverBtn(s, sel, 'cov-sel') : ''}</div></section>`;
@@ -63,7 +64,7 @@ function day(s) {
 ${s.rumour != null ? `<p class="rum">Rumour in the alley: everyone is on <b>${p2(s.rumour)}</b></p>` : ''}
 <div class="say"><div class="who"><b>${nameOf(c)}</b>${reg ? `<span class="hearts" role="img" aria-label="${s.trust[c.who]} of 5 hearts">${[0, 1, 2, 3, 4].map(i => `<svg class="${i < s.trust[c.who] ? 'on' : ''}" viewBox="0 0 20 18"><path d="M10 17L2 9a4.600 4.600 0 0 1 8-5 4.600 4.600 0 0 1 8 5z"/></svg>`).join('')}</span>` : ''}</div><p>${c.q}</p>${c.who === -2 ? `<p class="shoes">${c.shoes ? 'Very shiny shoes' : 'Dusty sandals'}</p>` : ''}</div></div>
 <div class="counter"><div class="mid"><div class="slip"><small>Bet slip</small><strong class="d">${N}</strong><b>${c.kind === 'lo' ? 'Lô' : 'Đề, special prize'}, ${m(c.amt)}</b><small>${c.kind === 'lo' ? `Each hit pays ${m(c.amt * BOOK.lo)}` : `Pays ${m(c.amt * C.dePay(s))} if it is the special`}</small></div>
-<div class="talk">${s.log ? `<p class="log ${/^Police/.test(s.log) ? 'red' : ''}">${s.log}</p>` : ''}${c.who === -2 ? `<p>${look ? (c.cop ? '<b>Your lookout whistles: police.</b> ' : '<b>Your lookout waves: not police.</b> ') : ''}${!look || c.cop ? `Take or pass a police bet and you are fined <b>${m(fine)}</b>.` : ''}</p>` : ''}<p>${wait.length ? 'Waiting: ' + wait.join(', then ') : 'Nobody else is waiting. You close after this one.'}</p></div></div>
+<div class="talk">${s.leak.length ? `<p class="tip">Lottery office says these fall tonight: <span>${[...new Set(s.leak)].map(n => `<b class="${n === c.n ? 'on' : ''}">${p2(n)}</b>`).join('')}</span></p>` : ''}${s.log ? `<p class="log ${/^Police/.test(s.log) ? 'red' : ''}">${s.log}</p>` : ''}${c.who === -2 ? `<p>${look ? (c.cop ? '<b>Your lookout whistles: police.</b> ' : '<b>Your lookout waves: not police.</b> ') : ''}${!look || c.cop ? `Take or pass a police bet and you are fined <b>${m(fine)}</b>.` : ''}</p>` : ''}<p>${wait.length ? 'Waiting: ' + wait.join(', then ') : 'Nobody else is waiting. You close after this one.'}</p></div></div>
 <div class="acts"><button class="btn g" id="a-take" data-a="act" data-v="take"><kbd>1</kbd>Take it<small>Keep ${m(c.amt)}, carry the risk</small></button><button class="btn w" id="a-pass" data-a="act" data-v="pass"><kbd>2</kbd>Pass it up<small>Earn ${m(comm(s, c))}, no payout risk</small></button><button class="btn" id="a-refuse" data-a="act" data-v="refuse"><kbd>3</kbd>Refuse<small>${ref}</small></button></div></div></div>`;
 }
 
