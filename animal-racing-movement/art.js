@@ -148,11 +148,12 @@ function animal(ctx, p, t) {
   const head = (a, turn, open, stun) => { const nl = 9 * hz, nx = S.hx + S.r * .2, ny = -S.r * .55, h = rot(nx + nl * .75, ny - nl - 5 * hz, a), n0 = rot(nx - S.r * .3, ny + S.r * .35, a); return { neck() { tube([n0, h], 13 * hz, k.base); }, face() { c.save(); c.translate(h[0] + 1, h[1]); c.rotate(turn); c.scale(hz, hz); HEAD[id](k, { open, stun, t }); c.restore(); } }; };
   const trunk = a => { c.save(); c.rotate(a); tail(id, S, k, t); c.restore(); }, torso = (a, sx = 1, sy = 1) => { c.save(); c.rotate(a); c.scale(sx, sy); body(id, S, k); c.restore(); };
   if (id === 'frog') {
-    const sit = air ? 0 : -.32, a = A + sit, sq = 1 - p.charge * .22, dy = air ? 0 : p.charge * 3, kick = m === 'Kicking', drift = m === 'Drifting', H = head(a, -A * .3, m === 'Leaping'); c.translate(0, dy);
+    const sit = air ? 0 : -.32, a = A + sit, sq = 1 - p.charge * .22, dy = air ? 0 : p.charge * 3, kick = m === 'Kicking', drift = m === 'Drifting', at = rot(S.hx * .62, -S.r * .5, a); c.translate(0, dy);
     const legs = far => { const o = far ? 6 : -2, h = rot(-S.hx * .75, S.r * .25, a), f = rot(S.hx * .7, S.r * .4, a); let hf, ff;
       if (kick) { hf = [-46, 8 + o]; ff = [6, 20]; } else if (drift) { hf = [-20, 24 + o]; ff = [26, 12]; } else if (air) { const up = p.vy < 0; hf = up ? [-36, 24 + o * .5] : [-16, 27]; ff = up ? [24, 20] : [30, 22]; } else { hf = [-9 + o, (floor(1) ?? down) - dy]; ff = [22 + o * .6, (floor(0) ?? down) - dy]; }
       limb(id, false, h[0] + o, h[1], hf[0], hf[1], k, far, z, air ? .8 : 0, air ? .5 : slope(1)); limb(id, true, f[0] + o, f[1], ff[0], ff[1], k, far, z, 0, air ? .3 : slope(0)); };
-    legs(true); H.neck(); torso(a, 1 + p.charge * .1, sq); legs(false); H.face();
+    legs(true); torso(a, 1 + p.charge * .1, sq); legs(false); // no neck: the head sits right on the shoulders
+    c.save(); c.translate(at[0], at[1] + p.charge * 2); c.rotate(a * .55); HEAD.frog(k, { t, open: m === 'Leaping' }); c.restore();
   } else if (id === 'eagle') {
     const up = air || p.wet > .3, dive = m === 'Diving', a = up ? A : A - .7, H = head(a, up ? A * .3 : 0, p.flap > .15), hip = rot(-3, S.r * .5, a), w = far => { const s = rot(S.hx * .35, -S.r * .5, a); if (up && !dive) wing(s[0], s[1], k, far, z * 1.18, p.flap, 1, t, a + (m === 'Swooping up' ? .4 : 0)); else wing(s[0], s[1], k, far, z * (dive ? 1.15 : .95), 0, 0, t, a + (up ? 0 : .12)); };
     const leg = far => { const o = far ? 5 : -3, ph = g / 11 + (far ? Math.PI : 0); if (up) limb(id, false, hip[0] + o, hip[1], -22 + o, hip[1] + 13, k, far, z, 1, .8); else { const y = floor(0) ?? down; limb(id, false, hip[0] + o, hip[1], hip[0] + 5 + o + Math.cos(ph) * 9 * fast, y - Math.max(0, -Math.sin(ph)) * 7 * fast, k, far, z, 0, slope(0)); } };
@@ -164,11 +165,14 @@ function animal(ctx, p, t) {
     const fl = far => { const s = rot(S.hx * .35, flat ? -2 : 0, a), sw = swimming ? Math.sin(t * 14 + far) * .8 : pad ? Math.sin(p.gait / 14) * .7 : air ? -.5 + Math.sin(t * 25) * .3 : Math.sin(ph + far) * .25 * fast; flipper(s[0], s[1], k, far, z, flat ? 1.15 + sw + a : .15 + sw + (air ? .9 : 0), 0); };
     fl(1); trunk(a); torso(a); const h = flat ? rot(S.hx + 9, -7, a) : rot(S.hx + 13, 1, a), n0 = rot(S.hx * .6, 0, a); tube([n0, h], 17 * hz, k.base); c.save(); c.translate(...h); c.rotate(flat ? a * .7 : 0); c.scale(hz, hz); HEAD.penguin(k, { t, open: m === 'Hopping' }); c.restore(); fl(0);
   } else {
-    const gallop = m === 'Galloping', big = id === 'elephant', hang = !!p.ring, climb = m === 'Climbing' && id === 'monkey', skid = m === 'Skidding' || m === 'Braking', L = LEN[id], ph = g / (gallop ? 30 : 13 + L * .55), flex = gallop ? Math.sin(ph) * .09 : 0, a = hang ? A - .85 : A + flex, sx = gallop ? 1 + Math.cos(ph) * .07 : 1;
+    const gallop = m === 'Galloping', big = id === 'elephant', hang = !!p.ring, climb = m === 'Climbing' && id === 'monkey', wall = p.cling, skid = m === 'Skidding' || m === 'Braking', L = LEN[id], ph = g / (gallop ? 30 : 13 + L * .55), flex = gallop ? Math.sin(ph) * .09 : 0, a = hang ? A - .85 : A + flex, sx = gallop ? 1 + Math.cos(ph) * .07 : 1;
     const H = head(a, hang ? .1 : climb ? .9 : -a * .55, big && (m === 'Wading' || p.stomp > 0 || m === 'Charging') || m === 'Leaping', false), off = gallop ? [0, .55, Math.PI, Math.PI + .55] : big ? [0, Math.PI, Math.PI / 2, Math.PI * 1.5] : [0, Math.PI, Math.PI, 0];
     const leg = (i, far) => {
       const h = rot((i ? -1 : 1) * S.hx * .9 * sx + (far ? 7 : -3), S.r * .3, a); let x, y, lift = 0, an = slope(i);
       if (hang) { if (!i) { const q = p.ring; if (far) tube([h, [h[0] + 14, h[1] + 16], [h[0] + 8, h[1] + 34]], 8 * z, k.far); else tube([h, [(q.x - p.x) * D, q.y - p.y]], 8 * z, k.base); return; } x = h[0] - 6 + (far ? 9 : 0); y = h[1] + 24; an = .6; }
+      else if (wall) { // every hoof stays on a foothold until the body has gone past it
+        const n = [wall.nx * D, wall.ny], up = [-n[1], n[0]], s = wall.dist + h[0] * n[0] + h[1] * n[1], b = [h[0] - n[0] * s, h[1] - n[1] * s], q = -(p.y + b[1]) / Move.HOLD + (i ? .1 : .35), w = Math.floor(q), e = clamp((q - w - (far ? .3 : .42)) / .5, 0, 1), sm = e * e * (3 - 2 * e), y1 = Math.max(wall.top, -(w + sm) * Move.HOLD) - p.y, g = (y1 - b[1]) / up[1]; lift = Math.sin(e * Math.PI);
+        x = b[0] + up[0] * g + n[0] * lift * 9; y = y1 + n[1] * lift * 9; an = Math.atan2(up[1], up[0]) * (lift > .1 ? .8 : .55); }
       else if (climb) { const q = t * 13 + (i + far) * Math.PI; x = S.r + 7; y = h[1] - 6 + Math.sin(q) * 11; an = -1.4; }
       else if (p.wet > .4 && !big) { const q = t * 9 + off[i * 2 + +far]; x = h[0] + Math.cos(q) * 13 * z; y = h[1] + 22 + Math.sin(q) * 8; }
       else if (!F[i]) { const up = p.vy < 0, kick = m === 'Wall kick'; if (big) { x = h[0] + (i ? -4 : 8); y = Math.min(h[1] + S.r * .7 + L, (F[1 - i] ? F[1 - i].y - p.y : 1e9)); if (p.stomp > .2 && !i) { x = h[0] + 22 - (far ? 8 : 0); y = h[1] + 26; } } else { x = h[0] + (i ? -1 : 1) * (up || kick ? 22 : 9) * z + (far ? 5 : 0); y = h[1] + (S.r * .7 + L) * (up ? (i ? .85 : .55) : .9); } lift = i ? .7 : -.3; an = a; }

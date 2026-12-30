@@ -9,7 +9,7 @@ const LAND = { grass: 'Grass', sand: 'Sand', mud: 'Mud', rock: 'Rock', ice: 'Ice
 const TUNE = {
   cheetah: { walk: ['Trot speed', 230, 80, 400], top: ['Gallop speed', 620, 300, 900], build: ['Seconds to full gallop', 1.5, .2, 4], jump: ['Jump', 560, 200, 900], leap: ['Extra leap at a gallop', 110, 0, 300], stop: ['Braking grip', 1.1, .2, 3], swim: ['Swim speed', 150, 40, 500] },
   snake: { slither: ['Slither speed', 300, 80, 600], reach: ['Wall it can climb', 130, 30, 300], strike: ['Strike power', 620, 200, 1000], coil: ['Seconds to coil', .5, .1, 1.5], swim: ['Swim speed', 270, 80, 600] },
-  goat: { run: ['Run speed', 350, 120, 600], jump: ['Jump', 640, 200, 900], grip: ['Hoof grip on rock', 2.3, .5, 4], kick: ['Wall kick', 560, 200, 900], kicks: ['Kicks before landing', 4, 0, 10], swim: ['Swim speed', 140, 40, 500] },
+  goat: { run: ['Run speed', 350, 120, 600], jump: ['Jump', 640, 200, 900], grip: ['Hoof grip on rock', 2.3, .5, 4], kick: ['Wall kick', 560, 200, 900], kicks: ['Kicks before landing', 4, 0, 10], climb: ['Cliff climb speed', 260, 60, 500], steep: ['Steepest rock it can hold (degrees)', 84, 60, 90], swim: ['Swim speed', 140, 40, 500] },
   frog: { hop: ['Small hop height', 330, 150, 600], hopx: ['Small hop distance', 330, 100, 600], leap: ['Full leap height', 860, 400, 1200], leapx: ['Full leap distance', 430, 100, 800], charge: ['Seconds to full leap', .55, .1, 1.5], rest: ['Pause between hops', .09, .02, .6], swim: ['Swim kick', 430, 150, 900] },
   eagle: { walk: ['Walk speed', 120, 40, 300], takeoff: ['Take-off', 430, 200, 800], flap: ['Flap lift', 330, 100, 600], cruise: ['Glide speed', 340, 150, 600], sink: ['Glide sink rate', 70, 10, 300], pull: ['Dive turned into speed', 1, 0, 2], power: ['Flaps before tired', 7, 2, 30], swim: ['Swim speed', 90, 40, 500] },
   elephant: { run: ['Charge speed', 370, 150, 600], build: ['Seconds to full charge', 2.4, .3, 5], brake: ['Braking grip', .35, .1, 2], stomp: ['Stomp reach', 190, 60, 400], climb: ['Uphill strength', .75, .2, 1.5], swim: ['Wading speed', .8, .2, 1] },
@@ -19,7 +19,7 @@ const TUNE = {
 const INFO = {
   cheetah: { how: 'Builds up to a gallop on firm ground. Soft ground kills its speed and it needs room to stop.', keys: 'Space: jump, longer at a gallop' },
   snake: { how: 'The whole body follows the ground, over edges and up walls. Fits through low gaps.', keys: 'Hold Space to coil, let go to strike' },
-  goat: { how: 'Holds on to rock too steep for anyone else and kicks off walls.', keys: 'Space: jump. Space against a wall: kick off it' },
+  goat: { how: 'Bounds up almost vertical rock from foothold to foothold, and kicks off sheer walls.', keys: 'Space: jump, or kick off a wall. On a cliff, hold towards it to climb, let go to stand still, ↓: climb down' },
   frog: { how: 'Only hops, and sticks where it lands. Kicks through water in bursts.', keys: 'Hold Space to crouch, let go to leap' },
   eagle: { how: 'Clumsy on foot. In the air it trades height for speed and back.', keys: 'Space: flap. Hold Space: glide and pull up. ↓: dive' },
   elephant: { how: 'Never jumps. Slow to start, hard to stop, and walks along the bottom of water.', keys: 'Space: stomp, breaks boulders. A full charge does too' },
@@ -50,11 +50,13 @@ const SECTIONS = {
   lake: { n: 'Lake', land: 'water', sky: '#79c7ea', far: '#4f9fc4', t: 'Swim it, wade it, or hop the logs' },
   ice: { n: 'Ice', land: 'ice', sky: '#c3e6f5', far: '#93c4dd', t: 'A slippery climb, a long slide and a ramp' },
   mountain: { n: 'Mountain', land: 'rock', sky: '#f4b98d', far: '#c98467', t: 'A sheer face to climb, or a muddy cave below' },
+  cliff: { n: 'Cliff', land: 'rock', sky: '#f4b98d', far: '#c98467', t: 'Jump the hollow on to an almost vertical face, or take the tunnel below' },
   gap: { n: 'Low gap', land: 'rock', sky: '#f4b98d', far: '#c98467', t: 'Small animals go under, big ones go over' },
   canyon: { n: 'Canyon', land: 'rock', sky: '#f3a27c', far: '#c76a50', t: 'Rising air for wings, pillars for jumpers, a river below' },
 };
+const HOLD = 52; // height between footholds on a cliff
 function makeCourse(ids = Object.keys(SECTIONS)) {
-  const G = [], P = [], solids = [], water = [], rocks = [], rings = [], wind = [], zones = [], deco = []; let x = 0, y = 0, X = 0, Y = 0;
+  const G = [], P = [], solids = [], water = [], rocks = [], rings = [], wind = [], holds = [], zones = [], deco = []; let x = 0, y = 0, X = 0, Y = 0;
   const g = (dx, up, s) => { x = X + dx; y = Y - up; G.push({ x, y, s }); };
   const wave = (a, b, n, amp, s, base = 0, end = base) => { const st = Math.ceil((b - a) / 30); for (let i = 0; i <= st; i++) { const k = i / st; g(a + (b - a) * k, base + (end - base) * k + amp * (1 - Math.cos(k * n * 2 * Math.PI)) / 2, s); } };
   const plat = (pts, s, look, o) => P.push({ pts: pts.map(([a, u]) => [X + a, Y - u]), s, look, ...o }), rock = (a, r) => rocks.push({ x: X + a, r });
@@ -81,6 +83,12 @@ function makeCourse(ids = Object.keys(SECTIONS)) {
       P.push({ pts: top.map(([a, u]) => [X + a, Y - u]), s: 'grass', look: 'none', solid: 1 });
       solids.push([...top, [2285, 122], [2000, 195], [1650, 205], [1200, 185], [700, 190], [612, 200]].map(([a, u]) => [X + a, Y - u])); rock(860, 22); rock(1300, 27); rock(1800, 20);
     },
+    cliff() { // two faces of 76 and 82 degrees with a shelf between them, and a muddy tunnel underneath
+      g(0, 0, 'rock'); g(420, 0, 'rock'); g(610, -200, 'rock'); wave(650, 1750, 3, 14, 'mud', -205); g(2150, 0, 'rock'); g(2300, 0, 'rock');
+      const top = [[818, 590], [1060, 600], [1400, 330], [1750, 60]], face = (a, u, b, v) => { for (let q = Math.ceil((Y - v + 14) / HOLD) * HOLD; q < Y - u - 6; q += HOLD) holds.push({ x: X + a + (b - a) * (Y - q - u) / (v - u), y: q }); };
+      solids.push([[600, -10], [680, 310], [780, 310], ...top, [1740, 30], [1500, -22], [1100, -14], [640, -24]].map(([a, u]) => [X + a, Y - u])); face(600, -10, 680, 310); face(780, 310, 818, 590);
+      P.push({ pts: [[680, 310], [780, 310]].map(([a, u]) => [X + a, Y - u]), s: 'rock', look: 'none', solid: 1 }, { pts: top.map(([a, u]) => [X + a, Y - u]), s: 'grass', look: 'none', solid: 1 }); rock(1000, 24); rock(1450, 28);
+    },
     gap() {
       g(0, 0, 'rock'); g(1500, 0, 'rock'); const top = [[440, 128], [1000, 128]];
       solids.push([...top, [1150, 46], [1130, 40], [350, 40], [330, 46]].map(([a, u]) => [X + a, Y - u])); plat([[150, 0], [335, 50], [440, 130], [1000, 130], [1150, 50], [1330, 0]], 'grass', 'ramp', { tall: 1 });
@@ -93,7 +101,7 @@ function makeCourse(ids = Object.keys(SECTIONS)) {
   g(-1500, 0, 'grass'); X = 0; g(0, 0, 'grass'); g(200, 0, 'grass');
   for (const id of ids) { X = x; Y = y; make[id](); zones.push({ id, x0: X, x1: x }); }
   X = x; Y = y; g(300, 0, 'grass'); g(1900, 0, 'grass');
-  const C = { G: G.filter((p, i) => !i || p.x > G[i - 1].x + .5), P, solids, water, rings, wind, zones, end: X + 250, stop: x - 300 };
+  const C = { G: G.filter((p, i) => !i || p.x > G[i - 1].x + .5), P, solids, water, rings, wind, holds, zones, end: X + 250, stop: x - 300 };
   for (const p of P) { p.x0 = p.pts[0][0]; p.x1 = p.pts[p.pts.length - 1][0]; p.y0 = Math.min(...p.pts.map(q => q[1])); }
   C.spots = rocks; C.rocks = []; resetRocks(C, -1e9, 1e9); let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
   for (const z of zones) for (let q = z.x0 + 60; q < z.x1 - 60; q += 90 + rnd() * 170) deco.push({ x: q, y: surfY(C.G, q), c: z.id, v: rnd(), k: rnd() });
@@ -167,6 +175,18 @@ function swim(C, p, q, dt, o) { // forces for a body in water; k is how much of 
   return { fx: ((p.go * s) - p.vx) * drag * B.m, fy: -B.m * GRAV * (o.float ?? 1.05) * k + (up * s * .8 - p.vy) * drag * B.m };
 }
 const jump = (p, v) => { p.vy = Math.min(p.vy, 0) * .35 - v; p.off = .13; p.coy = 0; p.rise = 1; say(p, 'jump'); };
+// The goat on rock too steep to walk: it bounds from foothold to foothold and stands still when nothing is held
+function cliff(C, p, dt, c) {
+  const k = p.k, was = p.cling, R = p.B.r + p.B.len[0] + 16, d = p.go || was?.dir; p.cling = null; if (!d || p.off > 0) return false;
+  const fits = h => { const t = h && Math.atan2(Math.abs(h[0]), -h[1]) * 180 / Math.PI; return h && h[3] === 'rock' && h[0] * d < 0 && t > 60 && t <= k.steep; };
+  let h = touch(C, p.x, p.y, R), r = R; if (!fits(h) && !was) { r = p.B.r + 8; h = touch(C, p.x + d * p.B.hx, p.y - 8, r); if (fits(h)) h = [h[0], h[1], R - (r - h[2]) - p.B.hx * Math.abs(h[0]), h[3]]; }
+  if (!fits(h)) { if (was && h && h[1] < -.4 && p.vy < 0) { p.vy = -330; p.vx = d * 170; p.off = .1; p.a *= .6; } return false; } // over the top
+  const [nx, ny] = h, dist = R - h[2], tx = -ny * d, ty = -Math.abs(nx); p.kicks = Math.round(k.kicks); p.on = 'rock'; p.foot = [null, null];
+  if (c.press) { p.vy = -k.kick; p.vx = -d * 150; p.kick = .3; p.off = .13; p.coy = 0; p.rise = 0; p.mode = 'Wall kick'; say(p, 'kick', { dir: d }); return false; }
+  const go = p.in.d ? -1.2 : p.go === d ? 1 : 0, f = p.y / HOLD - Math.floor(p.y / HOLD), v = go * k.climb * (.45 + 1.1 * Math.sin(f * Math.PI) ** 2), out = (p.B.r + p.B.len[0] * .6 + (go ? 5 * Math.sin(f * Math.PI) ** 2 : 0) - dist) * 12, e = Math.min(1, dt * 16);
+  if (!was && p.vy > 200) say(p, 'land', { v: p.vy }); p.vx += (tx * v + nx * out - p.vx) * e; p.vy += (ty * v + ny * out - p.vy) * e; p.x += p.vx * dt; p.y += p.vy * dt;
+  p.w = 0; p.a += (-d * Math.atan2(Math.abs(nx), -ny) * .8 - p.a) * Math.min(1, dt * 11); p.coy = .1; p.wall = null; p.dir = d; p.cling = { dir: d, nx, ny, dist, top: Math.min(...C.holds.filter(q => Math.abs(q.x - p.x) < 90).map(q => q.y)) }; p.mode = go > 0 ? 'Bounding up the cliff' : go ? 'Climbing down' : 'Standing on the cliff'; return true;
+}
 const MOVES = {
   cheetah(C, p, dt, c) {
     const k = p.k, firm = p.on === 'grass' || p.on === 'rock' || p.on === 'ice' ? 1 : 0, along = p.vx * p.go > 90;
@@ -177,7 +197,7 @@ const MOVES = {
     walk(C, p, dt, { ...w, want: p.go * (k.walk + (k.top - k.walk) * p.sprint), acc: 7, stop: 5 * k.stop, mu: s => p.B.mu[s] * (turning || !p.go ? k.stop : 1) });
   },
   goat(C, p, dt, c) {
-    const k = p.k; if (c.ground) p.kicks = Math.round(k.kicks); const wall = p.wall || (p.wallT > 0 ? p.lastWall : null); if (p.wall) { p.lastWall = p.wall; p.wallT = .14; } p.wallT -= dt;
+    const k = p.k; if (!c.swim && cliff(C, p, dt, c)) return; if (c.ground) p.kicks = Math.round(k.kicks); const wall = p.wall || (p.wallT > 0 ? p.lastWall : null); if (p.wall) { p.lastWall = p.wall; p.wallT = .14; } p.wallT -= dt;
     p.mode = c.swim ? 'Paddling' : !c.ground ? (p.kick > 0 ? 'Wall kick' : 'Jumping') : Math.abs(p.foot[0]?.sl || 0) > .6 ? 'Climbing' : Math.abs(p.vx) > 20 ? 'Running' : 'Standing'; p.kick -= dt;
     if (c.press) { if (c.canJump) jump(p, k.jump); else if (wall && p.kicks > 0 && !c.swim) { p.kicks--; p.vy = -k.kick; p.vx = -wall.dir * 150; p.kick = .3; p.wallT = 0; p.rise = 0; say(p, 'kick', { dir: wall.dir }); } }
     const w = c.swim ? swim(C, p, c.water, dt, { speed: k.swim }) : { fx: c.ground ? 0 : c.air(k.run, 700) };
@@ -330,8 +350,8 @@ function drive(C, p) {
   if (Math.abs(p.x - p.mark) < 24) p.still += STEP; else { p.still = 0; p.mark = p.x; } const stuck = p.still > .6, beat = (p.t * 4 | 0) % 2;
   const up = C.P.find(q => !q.solid && !q.tall && q.x0 > p.x - 20 && q.x0 < p.x + 190 && p.y - q.y0 > 20 && p.y - q.y0 < 110 && q !== P);
   if (id === 'cheetah' || id === 'goat') u = p.off > 0 || p.vy < -150 && !ground ? 1 : ground && (dy < -24 || rock || edge || stuck && beat || up && z !== 'gap') ? 1 : p.wet > .3 && stuck ? beat : 0;
-  if (id === 'goat' && p.wall && !ground) u = +!p.was;
-  if (id === 'monkey') { const q = C.rings.find(q => q.x > p.x - 20 && q.x < p.x + 200 && q !== p.last); if (p.ring) u = +!(p.vx > 200 && p.x > p.ring.x + 24 && p.vy < 40); else u = ground ? +(dy < -60 || rock || edge || stuck && beat || (q && q.x - p.x < 150 && q.x - p.x > 40)) : +!!(q ? 1 : p.vy < 0 || p.wet > .3 && beat); if (p.climb > 0) u = 0; }
+  if (id === 'goat') { if (p.wall && !ground) u = +!p.was; if (p.cling) u = 0; else if (z === 'cliff') { const a = p.x - C.zones.find(q => q.id === z).x0; u = +(ground && (a > 385 && a < 420 || a > 1690 && a < 1750) || p.was && p.vy < -150 || a > 1000 && !!rock); } }
+  if (id === 'monkey') { const q = C.rings.find(q => q.x > p.x - 20 && q.x < p.x + 200 && q !== p.last); if (p.ring) u = +!(p.vx > 200 && p.x > p.ring.x + 24 && p.vy < 40); else u = ground ? +!!(dy < -60 || rock || edge || stuck && beat || (q && q.x - p.x < 150 && q.x - p.x > 40)) : +!!(q ? 1 : p.vy < 0 || p.wet > .3 && beat); if (p.climb > 0) u = 0; }
   if (id === 'frog') u = ground ? +((dy < -30 || rock || edge || up || stuck || p.charge > 0) && p.charge < (stuck || up ? 1 : .55)) : p.wet > .3 ? +(p.y > (waterAt(C, p.x)?.y ?? 0) + 30 || stuck && beat) : 0;
   if (id === 'eagle') { const low = Math.min(surfY(C.G, p.x + 50), surfY(C.G, p.x + 190), z === 'mountain' && p.x < C.zones.find(q => q.id === z).x0 + 700 ? surfY(C.G, p.x) - 400 : 1e9) - p.y; u = ground || p.wet > .2 ? beat : +!!(low < 120 && p.stam > .1 ? !p.was || p.flap > .12 : low < 260 || p.vx > 420); if (ground && p.stam < .8) u = 0; }
   if (id === 'elephant') u = +!!(rock && Math.abs(rock.x - p.x) < 130 && p.sprint < .75 || stuck && beat && 0);
@@ -340,5 +360,5 @@ function drive(C, p) {
   n.u = u;
 }
 const makeWorld = ids => ({ course: makeCourse(ids), all: [], t: 0 });
-globalThis.Move = { clamp, ANIMALS, LAND, TUNE, INFO, BUILD, SECTIONS, defaults, makeCourse, makeWorld, resetRocks, surfY, spawnY, newAnimal, step, drive, waterAt, STEP, GRAV };
+globalThis.Move = { clamp, ANIMALS, LAND, TUNE, INFO, BUILD, SECTIONS, defaults, makeCourse, makeWorld, resetRocks, surfY, HOLD, spawnY, newAnimal, step, drive, waterAt, STEP, GRAV };
 })();

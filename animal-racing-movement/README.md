@@ -14,7 +14,7 @@ Open `index.html`. No build step.
 | --- | --- | --- |
 | Cheetah | Trots, builds up to a gallop, skids when it turns | Loses its gallop on sand, mud and ice |
 | Snake | A chain of joints that follows the ground. Coil and strike to jump | Climbs walls, moves easily on sand, fits through gaps |
-| Goat | Steady run, kicks off walls | Holds on to rock too steep for the others |
+| Goat | Steady run, kicks off walls. Bounds up a cliff from foothold to foothold, stands still on it, climbs down | Rock up to 84 degrees |
 | Frog | Only hops. Hold to crouch for a long leap | Kicks through water, skips over mud |
 | Eagle | Clumsy walk. Flaps, glides, dives and swoops, trading height for speed | Rises on wind |
 | Elephant | Never jumps. Slow to start and stop, charges, stomps | Breaks boulders, walks on the lake bed |
