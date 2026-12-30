@@ -13,7 +13,7 @@ const TUNE = {
   frog: { hop: ['Small hop height', 330, 150, 600], hopx: ['Small hop distance', 330, 100, 600], leap: ['Full leap height', 860, 400, 1200], leapx: ['Full leap distance', 430, 100, 800], charge: ['Seconds to full leap', .55, .1, 1.5], rest: ['Pause between hops', .09, .02, .6], swim: ['Swim kick', 430, 150, 900] },
   eagle: { walk: ['Walk speed', 120, 40, 300], takeoff: ['Take-off', 430, 200, 800], flap: ['Flap lift', 330, 100, 600], cruise: ['Glide speed', 340, 150, 600], sink: ['Glide sink rate', 70, 10, 300], pull: ['Dive turned into speed', 1, 0, 2], power: ['Flaps before tired', 7, 2, 30], swim: ['Swim speed', 90, 40, 500] },
   elephant: { run: ['Charge speed', 370, 150, 600], build: ['Seconds to full charge', 2.4, .3, 5], brake: ['Braking grip', .35, .1, 2], stomp: ['Stomp reach', 190, 60, 400], climb: ['Uphill strength', .75, .2, 1.5], swim: ['Wading speed', .8, .2, 1] },
-  monkey: { run: ['Run speed', 320, 120, 600], jump: ['Jump', 610, 200, 900], reach: ['Arm reach', 74, 40, 150], pump: ['Swing push', 900, 200, 2000], fling: ['Fling on release', 1.12, .8, 1.6], climb: ['Climb speed', 190, 60, 400], swim: ['Swim speed', 170, 40, 500] },
+  monkey: { run: ['Run speed', 320, 120, 600], jump: ['Jump', 610, 200, 900], arm: ['Arm length', 88, 45, 150], pump: ['Swing push', 900, 200, 2000], fling: ['Fling on release', 1.12, .8, 1.6], climb: ['Climb speed', 190, 60, 400], swim: ['Swim speed', 170, 40, 500] },
   penguin: { waddle: ['Waddle speed', 125, 40, 300], paddle: ['Belly push speed', 300, 100, 600], slip: ['Belly slipperiness', 1, .2, 2], jump: ['Hop', 470, 150, 800], swim: ['Swim speed', 560, 200, 900], porpoise: ['Leap out of water', 430, 100, 900] },
 };
 const INFO = {
@@ -34,7 +34,7 @@ const BUILD = {
   frog: { hx: 13, r: 16, m: .7, len: [7, 7], on: { grass: 1, rock: 1, sand: .8, mud: 1, ice: .9 }, mu: { grass: 3, rock: 3, sand: 2, mud: 3, ice: .12 } },
   eagle: { hx: 7, r: 16, m: .65, len: [19, 19], on: { grass: 1, rock: 1, sand: .8, mud: .55, ice: .7 }, mu: { grass: 1.1, rock: 1.4, sand: .9, mud: .9, ice: .25 } },
   elephant: { hx: 42, r: 34, m: 3, len: [28, 28], on: { grass: 1, rock: .9, sand: .8, mud: .95, ice: .6 }, mu: { grass: 1, rock: 1, sand: .9, mud: 1, ice: .28 } },
-  monkey: { hx: 21, r: 17, m: .85, len: [23, 19], on: { grass: 1, rock: 1, sand: .65, mud: .5, ice: .55 }, mu: { grass: 1.1, rock: 1.5, sand: .85, mud: .8, ice: .32 } },
+  monkey: { hx: 21, r: 17, m: .85, len: [25, 25], on: { grass: 1, rock: 1, sand: .65, mud: .5, ice: .55 }, mu: { grass: 1.1, rock: 1.5, sand: .85, mud: .8, ice: .32 } },
   penguin: { hx: 8, r: 20, m: 1.1, len: [9, 9], on: { grass: 1, rock: .85, sand: .75, mud: .7, ice: 1.2 }, mu: { grass: 1, rock: 1, sand: .8, mud: .8, ice: .5 } },
 };
 const SLIDE = { grass: .2, rock: .3, sand: .55, mud: .16, ice: .012 }; // belly friction
@@ -67,7 +67,7 @@ function makeCourse(ids = Object.keys(SECTIONS)) {
     boulders() { g(0, 0, 'rock'); g(1200, 0, 'rock'); rock(300, 17); rock(560, 26); rock(820, 36); rock(900, 22); },
     jungle() {
       g(0, 0, 'grass'); g(130, -34, 'mud'); wave(160, 1750, 7, 12, 'mud', -38); g(1880, 0, 'grass'); g(2000, 0, 'grass');
-      for (let i = 0; i < 8; i++) rings.push({ x: X + 190 + i * 178, y: Y - 165 - (i % 3) * 14 });
+      for (let i = 0; i < 8; i++) rings.push({ x: X + 190 + i * 178, y: Y - 204 - (i % 3) * 14 });
       plat([[330, 62], [500, 66]], 'grass', 'branch'); plat([[690, 70], [880, 64]], 'grass', 'branch'); plat([[1070, 66], [1260, 72]], 'grass', 'branch'); plat([[1440, 66], [1620, 60]], 'grass', 'branch');
     },
     dunes() { wave(0, 1900, 3, 120, 'sand'); },
@@ -252,10 +252,10 @@ const MOVES = {
       const q = p.ring; p.mode = 'Swinging'; if (!p.in.u) { p.last = q; p.ring = null; p.grab = .28; p.vx *= k.fling; p.vy = p.vy * k.fling - 170; p.off = .05; say(p, 'jump'); }
       else {
         const dx = p.x - q.x, dy = p.y - q.y, d = hyp(dx, dy) || 1, tx = dy / d, ty = -dx / d; let vt = p.vx * tx + p.vy * ty; const ag = GRAV * ty;
-        vt += (ag + (p.go && dy > -10 ? p.go * k.pump : 0)) * dt; vt -= vt * (p.go ? .5 : 1.6) * dt; vt = clamp(vt, -720, 720); const L = d + (58 - d) * Math.min(1, dt * 12); p.vx = vt * tx; p.vy = vt * ty; p.x = q.x + dx / d * L + p.vx * dt; p.y = q.y + dy / d * L + p.vy * dt; p.a += (clamp(Math.atan2(-dx, dy) * .6, -1.2, 1.2) - p.a) * Math.min(1, dt * 10); p.w = 0; p.foot = [null, null]; p.coy = 0; return;
+        vt += (ag + (p.go && dy > -10 ? p.go * k.pump : 0)) * dt; vt -= vt * (p.go ? .5 : 1.6) * dt; vt = clamp(vt, -720, 720); const L = d + (k.arm - d) * Math.min(1, dt * 12); p.vx = vt * tx; p.vy = vt * ty; p.x = q.x + dx / d * L + p.vx * dt; p.y = q.y + dy / d * L + p.vy * dt; p.a += (clamp(Math.atan2(-dx, dy) * .6, -1.2, 1.2) - p.a) * Math.min(1, dt * 10); p.w = 0; p.foot = [null, null]; p.coy = 0; return;
       }
     }
-    if (p.in.u && !c.ground && p.grab <= 0) { let b = null, bd = k.reach; for (const q of C.rings) { const d = hyp(q.x - p.x, q.y - p.y); if (d < bd && !(q === p.last && p.t - p.lastT < .7)) { b = q; bd = d; } } if (b) { p.ring = b; p.last = b; p.lastT = p.t; say(p, 'grab'); return; } }
+    if (p.in.u && !c.ground && p.grab <= 0) { let b = null, bd = k.arm + 24; for (const q of C.rings) { const d = hyp(q.x - p.x, q.y - p.y); if (d < bd && !(q === p.last && p.t - p.lastT < .7)) { b = q; bd = d; } } if (b) { p.ring = b; p.last = b; p.lastT = p.t; say(p, 'grab'); return; } }
     if (!p.ring && p.last) p.lastT ??= p.t;
     const wall = p.wall || (p.wallT > 0 ? p.lastWall : null); if (p.wall) { p.lastWall = p.wall; p.wallT = .16; } p.wallT -= dt; const cling = wall && wall.s !== 'ice' && p.go === wall.dir && !c.swim && (!c.ground || p.climb > 0 || p.stuck > .12);
     p.stuck = p.wall && c.ground && p.go === p.wall.dir ? (p.stuck || 0) + dt : 0;

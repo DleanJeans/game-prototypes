@@ -77,7 +77,7 @@ function deco(x, d) {
   if (P.look === 'branch') { x.save(); for (let q = P.x0 + 12, i = 0; q < P.x1; q += 38, i++) Art.oval(x, q, P.y0 + 20 + (i % 2) * 6, 25, 17, 0, i % 2 ? '#3f9440' : '#4ea54a', 2.6); x.restore(); strokeTop(x, P.pts, '#7cc75a', 12); return; }
   strokeTop(x, P.pts, P.look === 'arch' ? '#e5a878' : '#d1a08a', 17);
 }function ringArt(x, r) { // a ring on a vine, hanging from the canopy
-  const live = me.id === 'monkey', top = r.y - 230; Art.tube(x, [[r.x, top], [r.x, r.y - 11]], 3, '#5d8a45'); x.lineWidth = 11; x.strokeStyle = INK; x.beginPath(); x.arc(r.x, r.y, 11, 0, TAU); x.stroke(); x.lineWidth = 5; x.strokeStyle = live ? '#ffd93b' : '#c9b27c'; x.stroke();
+  const live = me.id === 'monkey', top = r.y - 190; Art.tube(x, [[r.x, top], [r.x, r.y - 11]], 3, '#5d8a45'); x.lineWidth = 11; x.strokeStyle = INK; x.beginPath(); x.arc(r.x, r.y, 11, 0, TAU); x.stroke(); x.lineWidth = 5; x.strokeStyle = live ? '#ffd93b' : '#c9b27c'; x.stroke();
 }
 function draw(dt) {
   const [x, wd, H] = fit($('#view')), z = clamp(Math.min(H / 620, wd / 900), .55, 1.9), vw = wd / z, vh = H / z;
