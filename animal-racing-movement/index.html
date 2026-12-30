@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Animal Racing Movement Test</title>
+<meta name="claude:search" content="A playable test course for how eight whole animals move: cheetah, snake, goat, frog, eagle, elephant, monkey and penguin. Switch animal at any moment, jump to a section such as hills, mud, sand, ice, water, cliffs or a canyon, and adjust speed, jump and grip with sliders. Side view, bright cut-out cartoon look. No race and no part swapping.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" role="img" aria-label="Test course"></canvas>
+<header>
+  <h1>Animal Racing Movement Test</h1>
+  <div id="who" role="group" aria-label="Animal"></div>
+  <div id="tools"><button id="tune" aria-pressed="false">Tune</button><button id="all" aria-pressed="false">Run all eight</button><button id="slow" aria-pressed="false">Slow motion</button><button id="trail" aria-pressed="true">Trail</button><button id="again">Restart section</button></div>
+</header>
+<section id="info"><b id="mode"></b><p id="read"></p><p id="how"></p><p id="keys"></p></section>
+<aside id="panel" hidden></aside>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="pads">
+  <div><button data-k="l" aria-label="Left">◀</button><button data-k="r" aria-label="Right">▶</button></div>
+  <div><button data-k="d" aria-label="Down">▼</button><button data-k="u" class="j" aria-label="Jump or up">▲</button></div>
+</div>
+<nav id="secs" aria-label="Sections"></nav>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

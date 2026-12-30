@@ -1,0 +1,26 @@
+/* Same cut-paper look as the race: flat colours, thick ink lines. */
+:root{color-scheme:light;--ink:#2b1f2b;--sun:#ffd93b;--red:#f0452f}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{overflow:hidden;background:#8ed4ea;color:var(--ink);font:500 15px/1.35 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+h1,#mode,#toast{font-family:'Lilita One',Nunito,sans-serif;font-weight:400;line-height:1.05}
+button{font:inherit;font-weight:900;color:inherit;border:3px solid var(--ink);background:#fff;border-radius:9px;min-height:44px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:var(--sun)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+header{position:fixed;inset:0 0 auto;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;pointer-events:none}header>*{pointer-events:auto}
+h1{font-size:23px;pointer-events:none}
+#who{display:flex;gap:5px}#who button{width:66px;height:62px;padding:0;font-size:13px;line-height:1;overflow:hidden}#who canvas{display:block;width:40px;height:40px;margin:0 auto}
+#tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+#info{position:fixed;left:12px;top:88px;width:min(310px,calc(100vw - 24px));background:#fff;border:3px solid var(--ink);border-radius:11px;padding:10px 13px;pointer-events:none}
+#mode{font-size:27px;display:block}#read{font-weight:900}#how{margin:5px 0}#keys{font-weight:700}
+#panel{position:fixed;right:12px;top:88px;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 180px);overflow:auto;background:#fff;border:3px solid var(--ink);border-radius:11px;padding:12px 14px}
+#panel label{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin-bottom:8px;font-weight:700}#panel input{grid-column:1/-1;width:100%;height:26px;accent-color:var(--red)}#panel output{font-weight:900}#panel .ch output{color:#c22a16}#panel div{display:flex;gap:8px}#panel textarea{width:100%;height:90px;margin-top:8px;font:14px/1.3 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+#secs{position:fixed;inset:auto 0 0;display:flex;gap:4px;padding:10px 12px;overflow-x:auto}#secs button{flex:1 0 auto;padding:0 8px;font-size:14px;border-bottom-width:9px}
+#toast{position:fixed;inset:auto 0 84px;text-align:center;font-size:25px;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none}
+#pads{position:fixed;inset:auto 0 70px;display:none;justify-content:space-between;padding:0 14px;pointer-events:none}#pads div{display:flex;gap:10px;align-items:flex-end}#pads button{pointer-events:auto;width:62px;height:62px;border-radius:50%;padding:0;touch-action:none;background:#fffd}#pads .j{width:80px;height:80px;background:var(--sun)}
+@media(pointer:coarse){#pads{display:flex}#toast{bottom:170px}}
+@media(max-width:1420px){#info,#panel{top:142px}#panel{max-height:calc(100vh - 230px)}}
+@media(max-width:700px){h1{font-size:19px;width:100%}header{gap:6px;padding:8px}#who{width:100%;gap:3px}#who button{width:auto;flex:1;height:44px;font-size:0;border-width:2px}#who canvas{width:34px;height:34px}#tools{margin:0;gap:4px;flex-wrap:nowrap;overflow-x:auto;width:100%}#tools button{flex:none;font-size:13px;padding:0 9px;border-width:2px}#info{top:140px;left:8px;padding:7px 10px;font-size:14px}#mode{font-size:22px}#how{display:none}#panel{top:140px;right:8px;max-height:46vh}}
+@media(max-height:500px){h1{display:none}header{padding:6px 8px;flex-wrap:nowrap;overflow-x:auto}#who button{width:44px;height:44px;font-size:0}#who canvas{width:36px;height:36px}#tools{flex-wrap:nowrap}#tools button{font-size:13px;padding:0 8px;white-space:nowrap}#info{top:60px;left:8px;width:auto;padding:5px 10px}#mode{font-size:20px}#how,#keys{display:none}#panel{top:60px;max-height:calc(100vh - 130px)}#pads{bottom:62px}#toast{bottom:70px;font-size:20px}}
